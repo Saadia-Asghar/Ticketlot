@@ -407,14 +407,37 @@ function renderAttend() {
     <p>${msg}</p>
     ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random →</a></p>` : ""}
     ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
+    ${stage === 0 && !d ? `
+    <div class="cost"><div><span>Deposit (refunded if you don't win)</span><b>${ev.price} AVAX</b></div><div><span>Network fee</span><b>~0.001 AVAX</b></div><div class="tot"><span>Total today</span><b>${(ev.price + 0.001).toFixed(3)} AVAX</b></div></div>
+    <div class="enter">
+      <div><label>Your name</label><input type="text" id="aName" placeholder="e.g. Hira Khan" autocomplete="name"></div>
+      <div><label>Email (for your result and reminders)</label><input type="text" id="aEmail" placeholder="you@giki.edu.pk" autocomplete="email" inputmode="email"></div>
+    </div>
+    <div class="row"><button id="aEnter" class="big">Enter with email</button><span class="muted">or</span><button class="ghost" id="aWallet">Use my crypto wallet</button></div>
+    <p class="muted small">No wallet? No problem. Entering with email creates a ticket wallet for you behind the scenes. You can move tickets to your own wallet any time.</p>` : ""}
     <div class="row">
-      ${stage === 0 && !d ? `<button id="aEnter" class="big">Enter the draw</button>` : ""}
+      ${stage >= 1 ? `<button class="ghost" id="aCal">Add to calendar</button><button class="ghost" id="aShare">Share event</button>` : ""}
+      ${result === "wait" ? `<button class="ghost" id="aNotify">${S.notify ? "We'll email you" : "Notify me if a ticket frees up"}</button>` : ""}
       ${stage === 1 ? `<button class="ghost" data-go2="create">See what's happening (organizer view)</button>` : ""}
       ${myT && !myT.used ? `<button class="ghost" id="aReturn">Can't go? Return for refund</button>` : ""}
       ${d && me && !myT && !S.myRefunded ? `<button id="aRefund">Get my deposit back</button>` : ""}
     </div></div>`;
   if (myT && window.QRCode) new QRCode($("#myqr"), { text: `ticketalot:demo:${myT.id}:${myT.owner}`, width: 140, height: 140 });
-  const en = $("#aEnter"); if (en) en.onclick = () => { $("#selfReg").click(); renderAttend(); };
+  const en = $("#aEnter"); if (en) en.onclick = () => {
+    const name = $("#aName").value.trim(), email = $("#aEmail").value.trim();
+    if (!name) { $("#aName").focus(); return toast("Add your name so the gate can greet you", true); }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aEmail").focus(); return toast("Check your email address, e.g. you@giki.edu.pk", true); }
+    $("#selfReg").click(); const mine = S.entrants.find((e) => e.me); if (mine) { mine.name = name; mine.email = email; }
+    toast(`You're in, ${name.split(" ")[0]}! We'll email your result to ${email}.`); renderAttend();
+  };
+  const aw = $("#aWallet"); if (aw) aw.onclick = () => { if (!window.ethereum) { toast("No wallet found yet. Let's set one up."); showTab("wallet"); } else { $("#selfReg").click(); renderAttend(); } };
+  const cal = $("#aCal"); if (cal) cal.onclick = () => {
+    const st = new Date(Date.now() + 86400000), fmt = (x) => x.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ticket-a-Lot//EN\r\nBEGIN:VEVENT\r\nUID:${Date.now()}@ticketalot\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${fmt(st)}\r\nDTEND:${fmt(new Date(+st + 7200000))}\r\nSUMMARY:${ev.name}\r\nDESCRIPTION:${myT ? "Your ticket #" + myT.id + ". Show the QR code at the gate." : "Draw result arrives by email."}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "ticket-a-lot.ics"; a.click(); toast("Calendar file downloaded");
+  };
+  const sh = $("#aShare"); if (sh) sh.onclick = async () => { const url = location.origin + location.pathname + "#attend"; try { if (navigator.share) await navigator.share({ title: ev.name, url }); else { await navigator.clipboard.writeText(url); toast("Link copied. Paste it in your group chat."); } } catch {} };
+  const nt = $("#aNotify"); if (nt) nt.onclick = () => { S.notify = true; toast("Done. You'll get an email the moment a ticket frees up."); renderAttend(); };
   const rt = $("#aReturn"); if (rt) rt.onclick = () => { if (confirm("Return your ticket? You get a full refund and it goes to the next person on the waitlist.")) { returnTicket(myT.id); S.myRefunded = true; renderAttend(); } };
   const rf = $("#aRefund"); if (rf) rf.onclick = () => { S.myRefunded = true; log(`${short(S.me)} claimed their ${ev.price} AVAX refund`); toast("Deposit returned to your wallet"); renderAttend(); };
   document.querySelectorAll("[data-go2]").forEach((b) => (b.onclick = () => showTab(b.dataset.go2)));
@@ -447,5 +470,39 @@ $("#gateBtn").onclick = gateCheck;
 $("#gateId").addEventListener("keydown", (e) => e.key === "Enter" && gateCheck());
 
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => showTab(b.dataset.go)));
+// ================= HELP PANEL + FIRST-VISIT TOUR (RESEARCH.md round 3) =================
+const HELP = {
+  home: ["Welcome", ["<b>Pick who you are</b> on the cards to jump straight to your part.", "<b>Next</b> at the bottom walks you through everything in order.", "Questions? See <b>Common questions</b> at the bottom of this page."]],
+  wallet: ["Wallet setup", ["You <b>don't need a wallet</b> to enter. Email works too.", "Each step turns green by itself when it's done.", "<b>Never</b> type your recovery phrase into any website, including this one."]],
+  create: ["Create the event", ["Write what you're giving away in one sentence, or click an example.", "The assistant fills in seats, price, resale cap and the sign-up window.", "A secret is locked in now so the draw can't be changed later."]],
+  entries: ["Collect entries", ["<b>Add test crowd</b> adds fake people, including some bots.", "Red rows were flagged by the AI. <b>Untick</b> anyone you know is real.", "When you're happy, click <b>Run the fair draw</b>."]],
+  attend: ["Your entry", ["Fill in <b>name and email</b> and press Enter. That's it.", "The cost box shows the full total before you commit.", "After the draw, this page shows your result, your QR ticket or your waitlist place."]],
+  results: ["Draw results", ["Winners got a ticket. Everyone else is on the waitlist in random order.", "People who didn't win can take their deposit back."]],
+  tickets: ["Tickets", ["<b>Scan at gate</b> lets the holder in once.", "<b>Resell</b> is capped. Try a high price to see it refused.", "<b>Return</b> refunds the holder and promotes the next person on the waitlist."]],
+  gate: ["Entry gate", ["Type or scan the ticket number and press <b>Enter</b>.", "Green means let them in. Red means stop. The reason is shown underneath.", "The bar shows how full the venue is."]],
+  verify: ["Check fairness", ["Press <b>Check it now</b>. Two green checks mean the draw was fair.", "The raw numbers are under Advanced if you want to check them yourself."]],
+  chain: ["Go live", ["Needs Core Wallet with free test AVAX (see Wallet setup).", "Deploy once, then create, enter and draw on the real blockchain."]],
+};
+const openHelp = () => { const [t, tips] = HELP[curTab] || HELP.home; $("#helpTitle").textContent = "Help: " + t; $("#helpBody").innerHTML = "<ul>" + tips.map((x) => "<li>" + x + "</li>").join("") + "</ul>"; $("#help").hidden = false; };
+$("#helpBtn").onclick = () => ($("#help").hidden ? openHelp() : ($("#help").hidden = true));
+$("#helpClose").onclick = () => ($("#help").hidden = true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#help").hidden = true; $("#tour").hidden = true; } });
+
+const TOUR = [
+  ["A fair draw, not a race", "Instead of fastest-finger-first, everyone who enters gets the same chance. Bots are filtered out and nobody can rig the result."],
+  ["Enter with just your email", "No crypto knowledge needed. You see the full cost first, and if you don't win you get your deposit back."],
+  ["Follow the Next button", "Every page has Back and Next at the bottom, and a Help button at the top. Let's start."],
+];
+let tourI = 0;
+const drawTour = () => { const [t, x] = TOUR[tourI]; $("#tourStep").textContent = "Quick tour · " + (tourI + 1) + " of " + TOUR.length; $("#tourTitle").textContent = t; $("#tourText").textContent = x; $("#tourNext").textContent = tourI === TOUR.length - 1 ? "Get started" : "Next"; };
+const showTour = () => { tourI = 0; drawTour(); $("#tour").hidden = false; };
+const endTour = () => { $("#tour").hidden = true; try { localStorage.setItem("ticketalot_toured", "1"); } catch {} };
+$("#tourNext").onclick = () => { if (++tourI >= TOUR.length) endTour(); else drawTour(); };
+$("#tourSkip").onclick = endTour;
+$("#tourAgain").onclick = () => { $("#help").hidden = true; showTour(); };
+let toured = false; try { toured = localStorage.getItem("ticketalot_toured") === "1"; } catch {}
+if (!toured) setTimeout(showTour, 400);
+const _sT = showTab; showTab = function (id) { _sT(id); if (!$("#help").hidden) openHelp(); };
+
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();

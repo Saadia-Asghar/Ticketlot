@@ -49,6 +49,15 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.cost{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;max-width:460px}
+.cost div{display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)}.cost div b{color:var(--txt)}.cost .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;color:var(--txt);font-weight:600}
+.enter{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;max-width:640px}.small{font-size:13px}
+#help{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow:auto;z-index:20;box-shadow:-20px 0 40px rgba(0,0,0,.4)}
+#help .hhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#help li{margin:6px 0;color:var(--mut)}#help li b{color:var(--txt)}.hfoot{margin-top:16px}
+#tour{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:30;padding:16px}
+.tbox{background:var(--panel);border:1px solid var(--red);border-radius:16px;padding:24px;max-width:460px;width:100%}.tbox small{color:var(--mut)}.tbox h2{margin:6px 0}
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}.faq summary{color:var(--txt);font-weight:600}.faq p{color:var(--mut);margin:6px 0 10px}
+#tour[hidden],#help[hidden]{display:none}
 .flownav{display:flex;justify-content:space-between;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
 .flownav button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:200px}.flownav .nx{align-items:flex-end;margin-left:auto}
 .flownav small{font-weight:400;opacity:.75;font-size:12px}
@@ -88,6 +97,7 @@ a{color:#ff7a7b}
     <button class="ghost" data-go="verify">Verify</button>
     <button class="ghost" data-go="chain">Fuji</button>
   </div>
+  <button class="ghost" id="helpBtn" title="Help for this page">? Help</button>
   <button id="connect">Connect Core Wallet</button>
 </header>
 <main>
@@ -107,6 +117,14 @@ a{color:#ff7a7b}
       <div class="card"><h3>The problem</h3><p class="muted">Bots buy out tickets in seconds. Fake tickets get sold on Facebook and WhatsApp. Organizers oversell, gates jam, and no one can prove who got in fairly.</p></div>
       <div class="card"><h3>How it works</h3><p class="muted">1. Enter during the open window (speed doesn't matter). 2. AI flags bots and the organizer confirms. 3. A sealed random draw picks winners. 4. Winners get a QR ticket. Everyone else gets a refund or a place on the waitlist.</p></div>
       <div class="card"><h3>Why you can trust it</h3><p class="muted">Tickets live on the Avalanche blockchain. Seats can't be oversold, a ticket can't be copied or used twice, resale is capped, and the draw can be re-checked by anyone.</p></div>
+    </div>
+    <div class="card faq"><h3>Common questions</h3>
+      <details><summary>Do I need crypto to use this?</summary><p>No. Enter with your name and email and a ticket wallet is created for you. People who already have a wallet can use it instead.</p></details>
+      <details><summary>What does it cost?</summary><p>The ticket price is held as a deposit, plus a tiny network fee (about 0.001 AVAX). You see the full total before you enter. If you don't win, the deposit comes back in full.</p></details>
+      <details><summary>Does entering first give me a better chance?</summary><p>No. Everyone who enters during the window has the same chance, so there's no need to rush or refresh.</p></details>
+      <details><summary>How do I know the draw wasn't rigged?</summary><p>The organizer locks in a secret before sign-ups open and reveals it at the draw. Anyone can redo the draw on the Verify page and get the same winners.</p></details>
+      <details><summary>I won but can't go. What now?</summary><p>Return the ticket for a full refund. It goes straight to the next person on the waitlist. You can also resell it, but only up to the price cap.</p></details>
+      <details><summary>Someone is selling me a ticket on WhatsApp. Is it safe?</summary><p>Check the ticket number on the Attend page first, and read the scam warning signs. A screenshot is never a ticket.</p></details>
     </div>
   </section>
 
@@ -242,6 +260,10 @@ a{color:#ff7a7b}
   <nav class="flownav" id="flowNav"></nav>
 </main>
 <div id="toast"></div>
+<aside id="help" hidden><div class="hhead"><b id="helpTitle">Help</b><button class="ghost" id="helpClose">Close</button></div><div id="helpBody"></div>
+  <div class="hfoot"><button class="ghost" id="tourAgain">Replay the 3-step tour</button></div></aside>
+<div id="tour" hidden><div class="tbox"><small id="tourStep"></small><h2 id="tourTitle"></h2><p id="tourText"></p>
+  <div class="row"><button class="ghost" id="tourSkip">Skip tour</button><span style="margin-left:auto"></span><button id="tourNext">Next</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="app.js"></script>

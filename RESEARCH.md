@@ -58,3 +58,29 @@ Note: Discord servers are private and not searchable, so they couldn't be resear
 | **Verified organizer** badge with the organizer's wallet, on every event | F8 |
 | **Scam warning signs** box next to the ticket checker: "a screenshot is not a ticket" | F8 |
 | "Why didn't I win?" links straight to the fairness check, so a loss is explained | F6 |
+
+---
+
+## Round 3: what the best ticketing sites do to win users
+
+| Site | What they do well | Source |
+|---|---|---|
+| **DICE** | Price shown once, all-in, no surprise fees. Tickets locked to the phone (anti-scalping). Sold-out shows switch to a **waiting list** that notifies fans when a ticket comes back | [TicketNews](https://www.ticketnews.com/2019/09/mobile-ticketing-app-dice-puts-fans-first-with-transparency-waiting-lists/), [DICE blog](https://dice.fm/blog/identify-fan-demand-with-the-waiting-list?lng=en-CA), [Wikipedia](https://en.wikipedia.org/wiki/Dice_(ticketing_company)) |
+| **Luma** | "Pretty simple": a clean event page, registration asks only **name + email** by default, and a **calendar invite** arrives right after sign-up | [Ticket Tailor review](https://www.tickettailor.com/blog/luma-reviews-summary-pros-cons), [Medium](https://medium.com/@bezzam/organizing-an-event-ditch-google-forms-use-luma-451bde77f5a9) |
+| **Eventbrite & checkout research** | Most buyers abandon at checkout (~69% by vendor estimates). Fixes: no forced account, fewest fields, full price up front, single page, mobile first | [Stager](https://stager.co/en/resources/stager-academy/sell-your-tickets/checkout-friction-cart-abandonment/), [Ticketsauce](https://www.ticketsauce.com/why-single-page-checkout-wins-data-dollars-and-design-for-event-ticketing), [Zoho Backstage](https://www.zoho.com/backstage/event-ticket-page-abandonment.html) |
+
+(Vendor figures are directional, not rigorous.)
+
+## Personas and where they get stuck
+
+| Persona | Goal | Problem point | Better option we added |
+|---|---|---|---|
+| **Hira, first-time fan** | Get a seat without stress | Has no crypto wallet; "connect wallet" is where most people quit | **Enter with email**: name + email only, a ticket wallet is created for her (demo of an embedded wallet). The wallet route stays for crypto users |
+| | | Doesn't know the full cost | **Cost box** before entering: deposit + network fee = total, and what comes back if she loses |
+| | | Forgets the event date | **Add to calendar** right after entering and after winning |
+| | | Loses, feels cheated | Waitlist position + **"notify me"** + link to the fairness proof |
+| **Bilal, organizer** | Fill seats fairly, no drama | Hard to spread the word | **Share link** button on the event |
+| | | Unsure what each screen does | **Help panel** on every page + first-visit tour |
+| **Usman, gate volunteer** | Fast yes/no | Typing on a phone in a queue | Big input, Enter key submits, input auto-clears |
+| **Sana, resale buyer** | Buy a spare ticket safely | Can't tell real from fake | Ticket checker + scam warning list |
+| **Everyone** | Understand the app quickly | Too many new concepts at once | **3-step first-visit tour**, "?" Help on every page, FAQ on the home page |
