@@ -120,3 +120,29 @@ Reddit (r/pakistan) threads and Discord servers did not show up in web search, s
 | **Organizer dashboard**: demand, no-shows, waitlist size | Plan extra dates, like DICE | Round 3 |
 | **Chainlink VRF** randomness | Stronger randomness guarantee | — |
 | Urdu & rupee display | Local users | F11 (done) |
+
+---
+
+## Round 5: what organizers and attendees complain about on existing platforms
+
+**Access limits (honest note):** Reddit blocks both the research tool and the in-app browser, so no Reddit threads could be read directly. Discord servers and Slack workspaces are private; the Slack connector needs to be authorized before it can search. Evidence below is from review sites (Capterra, G2, TrustRadius, BBB), Discord's public feedback forum, and organizer surveys. **At BASECAMP:** post the 5 questions (top of this file) in the Avalanche Team1 and GDGoC Discords and paste replies here.
+
+| # | Finding | Evidence |
+|---|---|---|
+| F12 | **Fees feel hidden** until checkout; organizers lose sales to it | [Capterra: Eventbrite reviews](https://www.capterra.com/p/114949/Eventbrite/reviews/), [RunSignup comparison](https://info.runsignup.com/?p=37268) (competitor) |
+| F13 | **Payouts held** until after the event; organizers can't fund the event with their own sales | [TrustRadius review](https://www.trustradius.com/reviews/eventbrite-2021-04-22-11-29-52) |
+| F14 | **Spam registrations** with no tool to clean them | [Capterra: Eventbrite reviews](https://www.capterra.com/p/114949/Eventbrite/reviews/) |
+| F15 | **Refund ping-pong**: platform says "ask the organizer", organizer says "ask the platform" | [BBB complaints](https://prod.bbb.org/us/ca/san-francisco/profile/online-event-registration/eventbrite-inc-1116-76754/complaints?page=1) |
+| F16 | **No-shows up to ~50% at free events**; fixes: reconfirm 24–48 h before, caps, small refundable deposits | [Eventbrite tipsheet](https://www.eventbrite.com.au/blog/?p=324316), [TickPick](https://www.tickpick.com/blog/organizer/reduce-no-shows-free-events), [AddEvent](https://www.addevent.com/blog/why-people-register-for-your-events-but-never-show-up) |
+| F17 | **Discord communities** want: a firm "attending" status (not just "interested"), attendee caps, role-restricted sign-up, reminders, reusable templates | [Discord feedback: RSVP & reminders](https://support.discord.com/hc/en-us/community/posts/4415254271255-Adding-RSVP-options-and-event-reminders-to-Events), [Broaden responses](https://support.discord.com/hc/it/community/posts/4414843949847-Broaden-Responses-to-Events), [Improved Events](https://support.discord.com/hc/th/community/posts/7628935061655-Improved-Events) |
+| F18 | Organizers' top stress after budget: **getting the right attendees in the door** and engagement | [Swoogo 2025 Eventscape](https://swoogo.events/guides/2025-eventscape/), [PCMA](https://www.pcma.org/budget-woes-top-list-event-planners-biggest-challenges/) (vendor/industry surveys) |
+
+### What we built from round 5
+| Feature | Fixes |
+|---|---|
+| **Confirm-your-spot**: winners tap "I'm coming"; organizer releases unconfirmed tickets to the waitlist in one click | F16, F17 (firm attending status) |
+| **Who can enter**: everyone, or only emails from chosen domains (e.g. `giki.edu.pk`), the web equivalent of Discord role-gating | F14, F17, F18 |
+| **Templates**: save an event setup and reuse it for the next workshop | F17 |
+| **Share kit**: ready-made announcement text for WhatsApp, Discord and Slack | F17, F18 |
+| **Fee line in the cost box** ("Platform fee: 0 during beta") | F12 |
+| Already had: escrowed self-serve refunds (no ping-pong, F15), AI spam flags (F14), contract payouts withdrawable after the draw (F13) | |

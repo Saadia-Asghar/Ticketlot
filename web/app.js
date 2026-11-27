@@ -414,7 +414,7 @@ function renderAttend() {
     ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random →</a></p>` : ""}
     ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
     ${stage === 0 && !d ? `
-    <div class="cost"><div><span>${T("Deposit (refunded if you don't win)", "ڈپازٹ (نہ جیتنے پر واپس)")}</span><b>${ev.price} AVAX${pkr(ev.price)}</b></div><div><span>${T("Network fee", "نیٹ ورک فیس")}</span><b>~0.001 AVAX${pkr(0.001)}</b></div><div class="tot"><span>${T("Total today", "آج کل رقم")}</span><b>${(ev.price + 0.001).toFixed(3)} AVAX${pkr(ev.price + 0.001)}</b></div></div>
+    <div class="cost"><div><span>${T("Deposit (refunded if you don't win)", "ڈپازٹ (نہ جیتنے پر واپس)")}</span><b>${ev.price} AVAX${pkr(ev.price)}</b></div><div><span>${T("Network fee", "نیٹ ورک فیس")}</span><b>~0.001 AVAX${pkr(0.001)}</b></div><div><span>${T("Platform fee", "پلیٹ فارم فیس")}</span><b>0 (beta)</b></div><div class="tot"><span>${T("Total today", "آج کل رقم")}</span><b>${(ev.price + 0.001).toFixed(3)} AVAX${pkr(ev.price + 0.001)}</b></div></div>
     <div class="enter">
       <div><label>${T("Your name", "آپ کا نام")}</label><input type="text" id="aName" placeholder="e.g. Hira Khan" autocomplete="name"></div>
       <div><label>${T("Email (for your result and reminders)", "ای میل (نتیجہ اور یاددہانی کے لیے)")}</label><input type="text" id="aEmail" placeholder="you@giki.edu.pk" autocomplete="email" inputmode="email"></div>
@@ -594,6 +594,106 @@ $("#ePublish").onclick = () => {
 $("#agentGo").addEventListener("click", () => setTimeout(renderEditor, 0));
 const _exShow = showTab;
 showTab = function (id) { _exShow(id); if (id === "explore") renderExplore(); if (id === "create" && S.ev) renderEditor(); };
+
+// ================= ROUND 5: confirm-your-spot, who can enter, templates, share kit =================
+const rules = () => ({ who: S.ev?.who || "all", domains: S.ev?.domains || [] });
+function syncRuleInputs() {
+  if (!S.ev) return;
+  $("#eWho").value = S.ev.who || "all"; $("#eDomains").hidden = $("#eWho").value !== "domain";
+  $("#eDomains").value = (S.ev.domains || []).join(", "); $("#eConfirm").checked = S.ev.needConfirm !== false;
+}
+$("#eWho").onchange = () => { S.ev.who = $("#eWho").value; $("#eDomains").hidden = S.ev.who !== "domain"; renderShare(); };
+$("#eDomains").addEventListener("input", () => { S.ev.domains = $("#eDomains").value.split(/[\s,]+/).map((d) => d.replace(/^@/, "").toLowerCase()).filter(Boolean); renderShare(); });
+$("#eConfirm").onchange = () => { S.ev.needConfirm = $("#eConfirm").checked; render(); };
+// Block entries that don't match the rule (capture phase: runs before the normal Enter handler)
+$("#attendBody").addEventListener("click", (e) => {
+  if (e.target.id !== "aEnter") return;
+  const r = rules(); if (r.who !== "domain" || !r.domains.length) return;
+  const email = ($("#aEmail")?.value || "").trim().toLowerCase(), dom = email.split("@")[1] || "";
+  if (!r.domains.some((d) => dom === d || dom.endsWith("." + d))) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    toast(`This draw is only for ${r.domains.map((d) => "@" + d).join(", ")} emails`, true);
+  }
+}, true);
+
+// Confirm-your-spot
+$("#drawBtn").addEventListener("click", () => {
+  if (!S.drawn) return;
+  S.tickets.forEach((t) => { if (t.confirmed === undefined) t.confirmed = t.owner === S.me ? false : Math.random() < 0.7; }); // demo: most others confirm
+  render();
+});
+function renderConfirmBar() {
+  const bar = $("#confirmBar"); if (!bar) return;
+  if (!S.drawn || S.ev?.needConfirm === false) { bar.innerHTML = ""; return; }
+  const live = S.tickets.filter((t) => !t.used), un = live.filter((t) => !t.confirmed);
+  bar.innerHTML = `<div style="flex:1"><b>${live.length - un.length} of ${live.length}</b> winners confirmed they're coming. <span class="muted">${un.length} haven't yet.</span></div>
+    ${un.length ? `<button id="releaseBtn">Release ${un.length} unconfirmed to the waitlist</button>` : ""}`;
+  const rb = $("#releaseBtn"); if (rb) rb.onclick = () => {
+    if (!confirm(`Give ${un.length} unconfirmed tickets to the next people on the waitlist? Their holders get a full refund.`)) return;
+    un.forEach((t) => returnTicket(t.id));
+    S.tickets.forEach((t) => { if (t.confirmed === undefined) t.confirmed = false; });
+    log(`${un.length} unconfirmed tickets released to the waitlist`); toast("Released. The new winners have been asked to confirm."); render();
+  };
+}
+const _rA = renderAttend;
+renderAttend = function () {
+  _rA();
+  const myT = S.tickets.find((t) => t.owner === S.me);
+  if (!myT || myT.used || S.ev?.needConfirm === false) return;
+  const box = document.createElement("div");
+  box.className = "confirmbox" + (myT.confirmed ? "" : " wait");
+  box.innerHTML = myT.confirmed
+    ? `<b>You're confirmed.</b> <span class="muted">See you there. If plans change, return the ticket so someone else can go.</span>`
+    : `<b>Please confirm you're coming.</b> <span class="muted">Unconfirmed tickets can be passed to the waitlist before the event.</span><div class="row"><button id="aConfirm">I'm coming</button></div>`;
+  const anchor = $("#attendBody .myticket");
+  if (anchor) anchor.after(box); else $("#attendBody .card")?.appendChild(box);
+  const b = $("#aConfirm"); if (b) b.onclick = () => { myT.confirmed = true; log(`${short(S.me)} confirmed attendance for ticket #${myT.id}`); toast("Confirmed. Your seat is locked in."); render(); renderAttend(); };
+};
+const _render5 = render;
+render = function () {
+  _render5();
+  if (S.ev?.needConfirm !== false) document.querySelectorAll(".ticket").forEach((el) => {
+    const t = S.tickets.find((x) => x.id === +(el.querySelector("[data-scan]")?.dataset.scan));
+    if (t && t.confirmed !== undefined && !t.used && !el.querySelector(".tconf")) el.querySelector("small")?.insertAdjacentHTML("beforeend", t.confirmed ? '<span class="tconf y">confirmed</span>' : '<span class="tconf n">not confirmed</span>');
+  });
+  renderConfirmBar();
+};
+
+// Templates (saved in this browser)
+const TPL_KEY = "ticketalot_templates";
+const loadTpls = () => { try { return JSON.parse(localStorage.getItem(TPL_KEY) || "[]"); } catch { return []; } };
+function paintTpls() { $("#eTpl").innerHTML = `<option value="">Load a template…</option>` + loadTpls().map((t, i) => `<option value="${i}">${esc2(t.name)}</option>`).join(""); }
+$("#eSaveTpl").onclick = () => {
+  const keep = ["name", "kind", "capacity", "price", "maxResalePct", "minutes", "venue", "tagline", "color", "who", "domains", "needConfirm"];
+  const t = Object.fromEntries(keep.map((k) => [k, S.ev[k]]));
+  const all = loadTpls().filter((x) => x.name !== t.name); all.unshift(t);
+  try { localStorage.setItem(TPL_KEY, JSON.stringify(all.slice(0, 10))); } catch {}
+  paintTpls(); toast("Template saved. Load it next time from the list.");
+};
+$("#eTpl").onchange = () => {
+  const t = loadTpls()[+$("#eTpl").value]; if (!t) return;
+  const seed = ethers.hexlify(ethers.randomBytes(32));
+  S.ev = { ...t, seed, commit: ethers.keccak256(seed) }; S.entrants = []; S.drawn = null; S.tickets = [];
+  render(); renderEditor(); toast(`Loaded "${t.name}". A fresh secret was locked in for this draw.`);
+};
+
+// Share kit
+function renderShare() {
+  if (!S.ev || !$("#eShare")) return;
+  const e = S.ev, url = location.origin + location.pathname + "#explore", r = rules();
+  $("#eShare").value = [
+    `*${e.name}*${e.tagline ? " · " + e.tagline : ""}`,
+    `${e.date || "Date: TBA"}${e.venue ? " · " + e.venue : ""}`,
+    `${e.capacity} spots, picked by a fair draw (no first-come rush, bots filtered).`,
+    e.price ? `Deposit ${e.price} AVAX, fully refunded if you don't win.` : "Free entry.",
+    r.who === "domain" && r.domains.length ? `Open to ${r.domains.map((d) => "@" + d).join(", ")} emails only.` : "",
+    `Enter here: ${url}`,
+  ].filter(Boolean).join("\n");
+}
+$("#eCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#eShare").value); toast("Copied. Paste it in your group or channel."); } catch { $("#eShare").select(); toast("Press Ctrl+C to copy", true); } };
+["eTag", "eDate", "eVenue"].forEach((id) => $("#" + id).addEventListener("input", renderShare));
+const _rE = renderEditor;
+renderEditor = function () { _rE(); syncRuleInputs(); paintTpls(); renderShare(); };
 
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();

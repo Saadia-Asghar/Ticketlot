@@ -49,6 +49,11 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+label.inline{display:flex;gap:8px;align-items:center;color:var(--txt);font-size:14px;margin:6px 0}
+.sharekit{margin-top:12px}.sharekit textarea{font:13px/1.5 "JetBrains Mono",monospace}
+.confirmbar{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.confirmbar:empty{display:none}
+.confirmbox{background:#14261b;border:1px solid #1e6b3d;border-radius:12px;padding:12px 14px;margin:12px 0}.confirmbox.wait{background:#2a2410;border-color:#6b561e}
+.tconf{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:6px}.tconf.y{background:#123d26;color:#86efac}.tconf.n{background:#3a2f10;color:#fcd34d}
 .dashgrid{display:grid;grid-template-columns:minmax(300px,2fr) minmax(260px,1fr);gap:16px}@media(max-width:800px){.dashgrid{grid-template-columns:1fr}}
 .erow{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .erow .thumb{width:56px;height:56px;border-radius:10px;background-size:cover;background-position:center}
@@ -300,7 +305,12 @@ html[lang=ur] .pcard{text-align:right}
           <label>Short tagline</label><input type="text" id="eTag" maxlength="80" placeholder="e.g. Hands-on intro to building on Avalanche">
           <div class="enter" style="max-width:none"><div><label>Date & time</label><input type="text" id="eDate" placeholder="Sat 28 Nov, 6:00 PM"></div><div><label>Venue</label><input type="text" id="eVenue" placeholder="GIKI Auditorium"></div></div>
           <label>Category</label><select id="eCat"><option>Event tickets</option><option>Workshop seats</option><option>Product drop</option><option>VIP experience</option><option>Sponsor giveaway</option></select>
-          <div class="row"><button id="ePublish">Publish to Events page</button></div>
+          <label>Who can enter</label>
+          <select id="eWho"><option value="all">Anyone with an email</option><option value="domain">Only emails from these domains</option></select>
+          <input type="text" id="eDomains" placeholder="giki.edu.pk, nust.edu.pk" hidden>
+          <label class="inline"><input type="checkbox" id="eConfirm" checked> Winners must confirm they're coming (unconfirmed tickets go to the waitlist)</label>
+          <div class="row"><button id="ePublish">Publish to Events page</button><button class="ghost" id="eSaveTpl">Save as template</button><select id="eTpl"><option value="">Load a template…</option></select></div>
+          <div class="sharekit"><label>Share kit: paste into WhatsApp, Discord or Slack</label><textarea id="eShare" rows="6" readonly></textarea><div class="row"><button class="ghost" id="eCopy">Copy announcement</button></div></div>
         </div>
         <div><label>Preview</label><div id="ePreview"></div></div>
       </div>
@@ -328,6 +338,7 @@ html[lang=ur] .pcard{text-align:right}
   <section id="t-results"><div class="card"><h2>Draw results</h2><p class="lead">Winners got an NFT ticket. Everyone else is on the waitlist in random order and can take their deposit back.</p><div id="results"></div></div></section>
 
   <section id="t-tickets"><div class="card"><h2>Tickets & entry gate</h2>
+    <div class="confirmbar" id="confirmBar"></div>
     <p class="lead">Each ticket has a QR code. <b>Scan at gate</b> lets someone in once; a second scan is refused. Resale is allowed only up to the price cap, and a returned ticket goes to the next person on the waitlist.</p>
     <div id="tickets" class="tickets"></div></div></section>
 
