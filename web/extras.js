@@ -89,21 +89,28 @@ function obRender() {
     document.getElementById("obNoWallet").onclick = () => { OB.step = 2; obRender(); };
   } else if (OB.step === 2) {
     const me = getMe();
-    body.innerHTML = `<h2>Your email</h2><p class="muted">For results, tickets and sign-in. We link it to ${OB.wallet ? "your wallet" : "your account"}.</p>
+    body.innerHTML = `<h2>Your account</h2><p class="muted">Any email works, including Gmail. We link it to ${OB.wallet ? "your wallet" : "your account"}. New here? We create the account for you.</p>
       <div class="enter"><div><label>Name</label><input type="text" id="obName" value="${(me.name || "").replace(/"/g, "&quot;")}" placeholder="Hira Khan"></div>
-      <div><label>Email</label><input type="text" id="obEmail" inputmode="email" value="${(me.email || "").replace(/"/g, "&quot;")}" placeholder="you@giki.edu.pk"></div></div>
-      <div class="row"><button id="obSend">${sb ? "Email me a sign-in link" : "Continue"}</button><button class="ghost" id="obLocal">Continue without signing in</button></div>
-      <p class="muted small">Signing in saves your events and tickets to your account. Without it, everything stays on this device.</p>`;
+      <div><label>Email</label><input type="text" id="obEmail" inputmode="email" value="${(me.email || "").replace(/"/g, "&quot;")}" placeholder="you@gmail.com"></div>
+      <div><label>Password (6+ characters)</label><input type="password" id="obPass" autocomplete="new-password"></div></div>
+      <div class="row"><button id="obSend">${sb ? "Continue" : "Continue"}</button><button class="ghost" id="obLocal">Skip, use this device only</button></div>
+      <p class="muted small">An account keeps your events and tickets safe if you switch phones. Skipping keeps everything on this device.</p>`;
     const go = async (signIn) => {
-      const name = document.getElementById("obName").value.trim(), email = document.getElementById("obEmail").value.trim();
+      const name = document.getElementById("obName").value.trim(), email = document.getElementById("obEmail").value.trim(), password = document.getElementById("obPass").value;
       if (!name) return toast("Add your name", true);
       if (!/^\S+@\S+\.\S+$/.test(email)) return toast("Check your email address", true);
-      saveMe({ role: OB.role, name, email, wallet: OB.wallet });
       if (signIn && sb) {
-        const { error } = await sb.auth.signInWithOtp({ email, options: { data: { name }, emailRedirectTo: location.origin + location.pathname + "#login" } });
-        if (error) return toast(error.message, true);
-        OB.sent = email;
+        if (password.length < 6) return toast("Password must be at least 6 characters", true);
+        // existing account? sign in. Otherwise create one. No emails are sent.
+        let { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          const up = await sb.auth.signUp({ email, password, options: { data: { name } } });
+          if (up.error) return toast(/registered/i.test(up.error.message) ? "That email has an account with a different password." : up.error.message, true);
+          OB.created = true;
+        }
+        OB.signedIn = email; await loadSession();
       }
+      saveMe({ role: OB.role, name, email, wallet: OB.wallet });
       OB.step = 3; obRender();
     };
     document.getElementById("obSend").onclick = () => go(true);
@@ -114,7 +121,7 @@ function obRender() {
       <ul class="osum"><li><span>Role</span><b>${{ attendee: "Attendee", organizer: "Organizer", volunteer: "Gate volunteer" }[OB.role] || "Just looking"}</b></li>
       <li><span>Wallet</span><b>${OB.wallet ? OB.wallet.slice(0, 6) + "…" + OB.wallet.slice(-4) + " (verified)" : "Email only for now"}</b></li>
       <li><span>Email</span><b>${me.email || "-"}</b></li></ul>
-      ${OB.sent ? `<div class="okbox">Check your inbox: we sent a sign-in link to <b>${OB.sent}</b>. Open it on this device to save everything to your account.</div>` : ""}
+      ${OB.signedIn ? `<div class="okbox">${OB.created ? "Account created" : "Signed in"} as <b>${OB.signedIn}</b>${OB.wallet ? ", wallet linked" : ""}. Your events and tickets are saved to your account.</div>` : ""}
       ${OB.role === "volunteer" ? `<p class="muted">Ask your event admin to add <b>${me.email || "your email"}</b> to their gate team. Until then you can practise on the gate page.</p>` : ""}
       <div class="row"><button id="obDone">${dest}</button></div>`;
     document.getElementById("obDone").onclick = obFinish;
@@ -143,11 +150,11 @@ function openOnboarding() { OB = { step: 0, role: null, wallet: getMe().wallet |
 // prefill the entry form and link the wallet once signed in
 const _rA5 = renderAttend;
 renderAttend = function () { _rA5(); const me = getMe(); const n = document.getElementById("aName"), e = document.getElementById("aEmail"); if (n && !n.value && me.name) n.value = me.name; if (e && !e.value && me.email) e.value = me.email; };
-if (sb) sb.auth.onAuthStateChange(async (_ev, session) => {
+if (sb) sb.auth.onAuthStateChange((_ev, session) => setTimeout(async () => {
   const me = getMe(); if (!session?.user || !me.wallet) return;
   const { data } = await sb.from("profiles").select("wallet").eq("id", session.user.id).maybeSingle();
   if (!data?.wallet) { await sb.from("profiles").update({ wallet: me.wallet }).eq("id", session.user.id); if (A.profile) A.profile.wallet = me.wallet; }
-});
+}, 0));
 // "Get started" button in the header
 document.querySelector("header .modes")?.insertAdjacentHTML("beforebegin", `<button id="getStarted" class="ghost">Get started</button>`);
 document.getElementById("getStarted").onclick = openOnboarding;

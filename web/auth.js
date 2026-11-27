@@ -65,21 +65,36 @@ function renderLogin() {
     document.querySelectorAll("[data-go4]").forEach((b) => (b.onclick = () => showTab(b.dataset.go4)));
     return;
   }
-  box.innerHTML = `<h2>Sign in</h2>
-    <p class="lead">No password. We email you a sign-in link.</p>
-    <div class="enter"><div><label>Name</label><input type="text" id="lName" autocomplete="name" placeholder="Hira Khan"></div>
-    <div><label>Email</label><input type="text" id="lEmail" autocomplete="email" inputmode="email" placeholder="you@giki.edu.pk"></div></div>
-    <div class="row"><button id="lSend" class="big">Email me a sign-in link</button></div>
+  box.innerHTML = `<h2>Sign in or create an account</h2>
+    <p class="lead">Any email works, including Gmail. No links to click: just your email and a password.</p>
+    <div class="enter"><div><label>Name (only for new accounts)</label><input type="text" id="lName" autocomplete="name" placeholder="Hira Khan"></div>
+    <div><label>Email</label><input type="text" id="lEmail" autocomplete="email" inputmode="email" placeholder="you@gmail.com"></div>
+    <div><label>Password (at least 6 characters)</label><input type="password" id="lPass" autocomplete="current-password"></div></div>
+    <div class="row"><button id="lSend" class="big">Sign in</button><button id="lSignup" class="ghost">Create account</button></div>
     <div class="demobox"><b>Just looking?</b> Try the app as one of these people without an account (nothing is saved online):
       <div class="row"><button class="ghost" data-demo="admin">Event admin</button><button class="ghost" data-demo="volunteer">Gate volunteer</button><button class="ghost" data-demo="attendee">Attendee</button></div></div>`;
-  $("#lSend").onclick = async () => {
-    const name = $("#lName").value.trim(), email = $("#lEmail").value.trim();
-    if (!/^\S+@\S+\.\S+$/.test(email)) return toast("Enter a valid email", true);
-    if (A.mode === "demo") return toast("Supabase isn't connected yet. Use a demo role below.", true);
-    const { error } = await sb.auth.signInWithOtp({ email, options: { data: { name }, emailRedirectTo: location.origin + location.pathname + "#login" } });
-    if (error) return toast(error.message, true);
-    box.innerHTML = `<h2>Check your inbox</h2><p class="lead">We sent a sign-in link to <b>${esc(email)}</b>. Open it on this device.</p>`;
+  const creds = () => {
+    const name = $("#lName").value.trim(), email = $("#lEmail").value.trim(), password = $("#lPass").value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast("Enter a valid email", true); return null; }
+    if (password.length < 6) { toast("Password must be at least 6 characters", true); return null; }
+    if (A.mode === "demo") { toast("Accounts aren't connected yet. Use a demo role below.", true); return null; }
+    return { name, email, password };
   };
+  $("#lSend").onclick = async () => {
+    const c = creds(); if (!c) return;
+    const { error } = await sb.auth.signInWithPassword({ email: c.email, password: c.password });
+    if (error) return toast(/invalid/i.test(error.message) ? "Wrong email or password. New here? Click Create account." : error.message, true);
+    toast("Signed in"); await loadSession(); renderLogin();
+  };
+  $("#lSignup").onclick = async () => {
+    const c = creds(); if (!c) return;
+    if (!c.name) return toast("Add your name to create an account", true);
+    const { data, error } = await sb.auth.signUp({ email: c.email, password: c.password, options: { data: { name: c.name } } });
+    if (error) return toast(/registered/i.test(error.message) ? "That email already has an account. Click Sign in." : error.message, true);
+    if (!data.session) return toast("Account created, but email confirmation is still on in Supabase. Turn it off under Authentication > Sign In.", true);
+    toast("Account created and signed in"); await loadSession(); renderLogin();
+  };
+  $("#lPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#lSend").click(); });
   document.querySelectorAll("[data-demo]").forEach((b) => (b.onclick = () => {
     const role = b.dataset.demo, names = { admin: "Bilal", volunteer: "Usman", attendee: "Hira" };
     A.user = A.profile = { name: names[role], email: role + "@demo.ticketalot", role, wallet: null }; A.role = role; saveDemo();
@@ -284,5 +299,5 @@ const _dashShow = showTab;
 showTab = function (id) { _dashShow(id); if (id === "dash" && curTab === "dash") renderDash(); };
 loadPublicEvents();
 
-if (sb) sb.auth.onAuthStateChange(() => loadSession());
+if (sb) sb.auth.onAuthStateChange(() => { setTimeout(loadSession, 0); }); // never await Supabase inside this callback (deadlock)
 loadSession().then(() => { const h = location.hash.slice(1); if (h === "login" || PAGE_ROLE[h]) showTab(h); });

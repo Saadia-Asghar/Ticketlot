@@ -198,3 +198,25 @@ create policy "covers owner upload" on storage.objects for insert to authenticat
   with check (bucket_id = 'event-covers' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "covers owner update" on storage.objects for update to authenticated
   using (bucket_id = 'event-covers' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- =====================================================================
+-- v3: organizer pages + contract v2 settings (safe to re-run)
+-- =====================================================================
+create table if not exists public.organizers (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  name       text not null,
+  bio        text,
+  logo_url   text,
+  updated_at timestamptz not null default now()
+);
+alter table public.organizers enable row level security;
+drop policy if exists "organizers public read" on public.organizers;
+drop policy if exists "organizers own insert"  on public.organizers;
+drop policy if exists "organizers own update"  on public.organizers;
+create policy "organizers public read" on public.organizers for select using (true);
+create policy "organizers own insert"  on public.organizers for insert to authenticated with check (user_id = auth.uid());
+create policy "organizers own update"  on public.organizers for update using (user_id = auth.uid());
+
+alter table public.events add column if not exists sale_mode     text not null default 'draw' check (sale_mode in ('draw','direct','rsvp'));
+alter table public.events add column if not exists refund_bps    int  not null default 10000;
+alter table public.events add column if not exists gifts_allowed boolean not null default true;

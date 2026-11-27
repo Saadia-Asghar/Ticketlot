@@ -27,6 +27,20 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     struct Ticket { uint256 eventId; bool used; uint256 listPrice; } // listPrice 0 = not listed
 
+    /// v2 settings per event (kept separate so the v1 `events()` getter is unchanged)
+    struct Config {
+        bool set;            // false = v1 event: fair draw, full refunds, no gifts
+        uint8 mode;          // 0 = fair draw, 1 = entrance tickets (first come)
+        uint16 refundBps;    // refund on return: 10000 = 100%, 9000 = 90%, 0 = no refunds
+        bool giftsAllowed;   // holders may give their ticket away for free
+        bool cancelled;
+        uint256 withdrawn;   // organizer withdrawals, owed back if the event is cancelled
+    }
+    mapping(uint256 => Config) public config;
+    event Configured(uint256 indexed eventId, uint8 mode, uint16 refundBps, bool giftsAllowed);
+    event Gifted(uint256 indexed tokenId, address from, address to);
+    event Cancelled(uint256 indexed eventId);
+
     uint256 public eventCount;
     uint256 public nextTokenId = 1;
     mapping(uint256 => Event) public events;
@@ -55,13 +69,32 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     // ---------- Organizer ----------
     function createEvent(string calldata name, uint32 capacity, uint96 price, uint16 maxResaleBps,
-                         uint64 regDeadline, bytes32 seedCommit) external returns (uint256 id) {
+                         uint64 regDeadline, bytes32 seedCommit) public returns (uint256 id) {
         require(capacity > 0 && maxResaleBps >= 10000 && regDeadline > block.timestamp, "bad params");
         id = ++eventCount;
         Event storage e = events[id];
         e.organizer = msg.sender; e.name = name; e.capacity = capacity; e.price = price;
         e.maxResaleBps = maxResaleBps; e.regDeadline = regDeadline; e.seedCommit = seedCommit;
         emit EventCreated(id, msg.sender, name, capacity, price, seedCommit);
+    }
+
+    /// @notice v2: create an event with a sale mode, refund policy and gift setting.
+    function createEventV2(string calldata name, uint32 capacity, uint96 price, uint16 maxResaleBps, uint64 regDeadline,
+                           bytes32 seedCommit, uint8 mode, uint16 refundBps, bool giftsAllowed) external returns (uint256 id) {
+        require(mode <= 1 && refundBps <= 10000, "bad settings");
+        id = createEvent(name, capacity, price, maxResaleBps, regDeadline, seedCommit);
+        config[id] = Config(true, mode, refundBps, giftsAllowed, false, 0);
+        emit Configured(id, mode, refundBps, giftsAllowed);
+    }
+
+    /// @notice Cancel: every deposit becomes refundable. Anything already withdrawn must be paid back in.
+    function cancelEvent(uint256 id) external payable onlyOrganizer(id) {
+        Config storage c = config[id];
+        require(!c.cancelled, "already cancelled");
+        require(msg.value == c.withdrawn, "return withdrawn sales first");
+        c.cancelled = true;
+        events[id].proceeds += msg.value;
+        emit Cancelled(id);
     }
 
     /// @notice AI agent recommends, organizer confirms. Every flag is public with a reason.
@@ -75,6 +108,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
     function draw(uint256 id, bytes32 seed) external onlyOrganizer(id) {
         Event storage e = events[id];
         require(e.phase == Phase.Registration, "already drawn");
+        require(config[id].mode == 0 && !config[id].cancelled, "not a draw event");
         require(keccak256(abi.encodePacked(seed)) == e.seedCommit, "seed mismatch");
         e.seed = seed;
         e.randomness = keccak256(abi.encodePacked(seed, block.prevrandao));
@@ -95,6 +129,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     function checkIn(uint256 tokenId) external onlyOrganizer(tickets[tokenId].eventId) {
         require(!tickets[tokenId].used, "already used");
+        require(!config[tickets[tokenId].eventId].cancelled, "event cancelled");
         _requireOwned(tokenId);
         tickets[tokenId].used = true;
         tickets[tokenId].listPrice = 0;
@@ -102,13 +137,40 @@ contract TicketALot is ERC721, ReentrancyGuard {
     }
 
     function withdrawProceeds(uint256 id) external onlyOrganizer(id) nonReentrant {
+        require(!config[id].cancelled, "event cancelled");
         uint256 amt = events[id].proceeds; events[id].proceeds = 0;
+        config[id].withdrawn += amt;
         _pay(msg.sender, amt);
     }
 
     // ---------- Participants ----------
+    /// @notice v2 entrance tickets: buy straight away until sold out (one per wallet).
+    function buyTicket(uint256 id) external payable nonReentrant {
+        Event storage e = events[id];
+        Config storage c = config[id];
+        require(c.mode == 1 && !c.cancelled && block.timestamp <= e.regDeadline, "not on sale");
+        require(e.issued < e.capacity, "sold out");
+        require(!registered[id][msg.sender], "one ticket per wallet");
+        require(msg.value == e.price, "wrong price");
+        registered[id][msg.sender] = true;
+        entrants[id].push(msg.sender);
+        emit Registered(id, msg.sender);
+        _issue(id, msg.sender);
+    }
+
+    /// @notice v2: give your ticket to a friend for free (if the organizer allows gifts).
+    function giftTicket(uint256 tokenId, address to) external {
+        require(ownerOf(tokenId) == msg.sender && !tickets[tokenId].used, "cannot gift");
+        require(config[tickets[tokenId].eventId].giftsAllowed, "gifts not allowed");
+        require(to != address(0) && to != msg.sender, "bad recipient");
+        tickets[tokenId].listPrice = 0;
+        marketTransfer = true; _transfer(msg.sender, to, tokenId); marketTransfer = false;
+        emit Gifted(tokenId, msg.sender, to);
+    }
+
     function register(uint256 id) external payable {
         Event storage e = events[id];
+        require(config[id].mode == 0 && !config[id].cancelled, "not a draw event");
         require(e.organizer != address(0) && e.phase == Phase.Registration && block.timestamp <= e.regDeadline, "closed");
         require(!registered[id][msg.sender], "one entry per wallet");
         require(msg.value == e.price, "wrong deposit");
@@ -119,25 +181,36 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     /// @notice Non-winners (and flagged) pull their deposit back.
     function claimRefund(uint256 id) external nonReentrant {
-        require(events[id].phase == Phase.Drawn, "not drawn");
-        require(registered[id][msg.sender] && !won[id][msg.sender] && !refunded[id][msg.sender], "no refund");
+        Event storage e = events[id];
+        require(registered[id][msg.sender] && !refunded[id][msg.sender], "no refund");
+        if (config[id].cancelled) {
+            // cancelled: everyone who paid gets the full amount back, winners included
+            if (won[id][msg.sender]) e.proceeds -= e.price;
+        } else {
+            require(e.phase == Phase.Drawn && !won[id][msg.sender], "no refund");
+        }
         refunded[id][msg.sender] = true;
-        _pay(msg.sender, events[id].price);
-        emit Refunded(id, msg.sender, events[id].price);
+        _pay(msg.sender, e.price);
+        emit Refunded(id, msg.sender, e.price);
     }
 
-    /// @notice Winner can't attend → full refund, ticket goes to next on the waitlist.
+    /// @notice Holder can't attend: refund under the event's policy, ticket goes to the next on the waitlist.
     function returnTicket(uint256 tokenId) external nonReentrant {
         require(ownerOf(tokenId) == msg.sender && !tickets[tokenId].used, "cannot return");
         uint256 id = tickets[tokenId].eventId;
         Event storage e = events[id];
-        require(e.proceeds >= e.price, "proceeds withdrawn");
+        Config storage c = config[id];
+        require(!c.cancelled, "event cancelled: use claimRefund");
+        uint256 bps = c.set ? c.refundBps : 10000;
+        require(bps > 0, "no refunds for this event");
+        uint256 amount = uint256(e.price) * bps / 10000;
+        require(e.proceeds >= amount, "proceeds withdrawn");
         _burn(tokenId);
         e.issued--;
-        e.proceeds -= e.price;
+        e.proceeds -= amount;           // the organizer keeps the rest under a partial-refund policy
         refunded[id][msg.sender] = true;
-        _pay(msg.sender, e.price);
-        emit Refunded(id, msg.sender, e.price);
+        _pay(msg.sender, amount);
+        emit Refunded(id, msg.sender, amount);
         address[] storage o = order[id];
         while (e.waitlistCursor < o.length) {
             address next = o[e.waitlistCursor++];
