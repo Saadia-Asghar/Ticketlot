@@ -2,6 +2,8 @@
 
 **Live site:** https://ticketlot.vercel.app
 
+**Smart contract (Avalanche Fuji):** `0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0`, see [Snowtrace](https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0)
+
 AI-assisted, verifiably fair ticketing and allocation on Avalanche. Built for BASECAMP 2026 (GDGoC GIKI).
 
 - `contracts/TicketALot.sol`: ERC-721 tickets, commit-reveal random draw, escrowed refunds, waitlist, capped resale, single-use check-in

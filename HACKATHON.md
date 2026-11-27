@@ -5,7 +5,7 @@
 ## The rules, and how we meet them
 | Rule (from the organizers' emails) | Status | Proof to show judges |
 |---|---|---|
-| **Mandatory:** at least one working smart contract on Avalanche C-Chain Mainnet or **Fuji** | ⏳ Deploy before 10:00 Sat | Contract address + a live `draw` transaction on the Fuji explorer |
+| **Mandatory:** at least one working smart contract on Avalanche C-Chain Mainnet or **Fuji** | ✅ Deployed: `0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0` | Contract address + a live `draw` transaction on the Fuji explorer |
 | Pick a track | ✅ **NFTs & Digital Ownership** (primary). Also fits AI & Agentic AI, Payments & Fintech, SocialFi | Slide 1 states the track |
 | Presentations Sat 28 Nov, 10:00–13:00 | Prepare a 3-minute pitch + live demo | Script below |
 | Non-GIKI: CNIC, own transport, hotspot backup | Bring hotspot: demo needs the internet for the Fuji RPC + CDNs | Demo mode also runs offline once loaded |
@@ -16,12 +16,12 @@
 - Faucet: https://build.avax.network/console/primary-network/faucet (needs a connected wallet; open it in a browser)
 
 ## Tonight's checklist (in order)
-1. [ ] Core Wallet installed in Chrome, switched to Fuji, test AVAX from the faucet
-2. [ ] Open the app in Chrome → **Go live → Deploy contract** → copy the address
-3. [ ] Paste the address into `CONTRACT_ADDRESS` in `web/app.js`, push
+1. [x] Core Wallet installed in Chrome, switched to Fuji, test AVAX from the faucet
+2. [x] Open the app in Chrome → **Go live → Deploy contract** → copy the address
+3. [x] Paste the address into `CONTRACT_ADDRESS` in `web/app.js`, push
 4. [ ] On Fuji: create event → register from 2 wallets → draw → **Read & verify**. Screenshot every tx on the explorer
-5. [ ] Supabase: create project, run `supabase/schema.sql`, put URL + anon key in `web/auth.js` (see SETUP.md)
-6. [ ] Vercel: import the repo, deploy, add the URL to Supabase redirect URLs
+5. [x] Supabase: create project, run `supabase/schema.sql`, put URL + anon key in `web/auth.js` (see SETUP.md)
+6. [x] Vercel: import the repo, deploy, add the URL to Supabase redirect URLs
 7. [ ] Make a QR code of the Vercel URL for the slides so judges can try it on their phones
 8. [ ] Record a 60-second backup screen video of the demo in case the Wi-Fi fails
 9. [ ] Ask 5 people in the hall the research questions (RESEARCH.md) and write down 2 real quotes for the pitch

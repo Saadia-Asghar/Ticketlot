@@ -1,6 +1,6 @@
 // ================= CONFIG =================
 // After deploying contracts/TicketALot.sol on Fuji via Remix, paste the address here.
-let CONTRACT_ADDRESS = (window.TAL_CONFIG || {}).CONTRACT_ADDRESS || "";
+let CONTRACT_ADDRESS = (window.TAL_CONFIG || {}).CONTRACT_ADDRESS || "0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0"; // live on Fuji
 try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("ticketalot_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
   rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
@@ -260,7 +260,7 @@ $("#connect").onclick = async () => {
     $("#connect").textContent = short(addr);
     $("#chainInfo").innerHTML = `Connected <b class="mono">${addr}</b> on Fuji · ${(+bal).toFixed(3)} AVAX`;
     if (CONTRACT_ADDRESS) { contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer); $("#chainInfo").innerHTML += `<br>Contract <a target="_blank" href="https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}">${short(CONTRACT_ADDRESS)}</a> · ${await contract.eventCount()} events`; }
-    else $("#chainInfo").innerHTML += `<br><span class="warn">Set CONTRACT_ADDRESS in web/app.js after deploying with Remix.</span>`;
+    else $("#chainInfo").innerHTML += `<br><span class="warn">No contract address set yet. Use Deploy below.</span>`;
   } catch (e) { toast(e.shortMessage || e.message, true); }
 };
 const need = () => { if (!contract) { toast("Connect a wallet and set CONTRACT_ADDRESS first", true); return false; } return true; };
@@ -541,11 +541,27 @@ function coverHTML(ev, extra = "") {
 }
 function cardHTML(ev, i) {
   const odds = ev.entered ? Math.min(100, Math.round((ev.capacity / ev.entered) * 100)) : 100;
-  return `<button class="evcard" data-ev="${i}" style="--c:${ev.color || "#e84142"}">${coverHTML(ev)}
-    <div class="evbody"><b>${esc2(ev.name)}</b><span class="m">${esc2(ev.date || "Date to be announced")} · ${esc2(ev.venue || "Venue TBA")}</span>
-    ${ev.tagline ? `<span class="m">${esc2(ev.tagline)}</span>` : ""}
-    <div class="ft"><span>${ev.price ? ev.price + " AVAX" : "Free"}${ev.price ? pkr(ev.price) : ""}</span><span class="m">${ev.entered || 0} entered · ${odds}% odds</span><span class="go">Enter</span></div></div></button>`;
+  const price = ev.price ? ev.price + " AVAX" + pkr(ev.price) : "Free";
+  return `<div class="flip" data-flip style="--c:${ev.color || "#e84142"}"><div class="flip-in">
+    <div class="face front evcard">${coverHTML(ev)}
+      <div class="evbody"><b>${esc2(ev.name)}</b><span class="m">${esc2(ev.date || "Date to be announced")} · ${esc2(ev.venue || "Venue TBA")}</span>
+      ${ev.tagline ? `<span class="m">${esc2(ev.tagline)}</span>` : ""}
+      <div class="ft"><span>${price}</span><span class="m">${odds}% odds</span><span class="hint">Tap to flip</span></div></div></div>
+    <div class="face back evcard"><div class="evbody">
+      <b>${esc2(ev.name)}</b>
+      <ul class="facts">
+        <li><span>Spots</span><b>${ev.capacity}</b></li>
+        <li><span>Entered so far</span><b>${ev.entered || 0}</b></li>
+        <li><span>Your chance</span><b>${odds}%</b></li>
+        <li><span>Price</span><b>${price}</b></li>
+        <li><span>Resale cap</span><b>${ev.maxResalePct || 110}%</b></li>
+      </ul>
+      <p class="m">Speed doesn't matter. Everyone who enters gets the same chance, and if you don't win you get your money back.</p>
+      <button class="go" data-ev="${i}">Enter the draw</button>
+    </div></div>
+  </div></div>`;
 }
+
 function renderExplore() {
   const cats = ["All", ...new Set(EVENTS.map((e) => e.kind))];
   $("#catChips").innerHTML = cats.map((c) => `<button class="chip" data-cat="${esc2(c)}" style="${c === catFilter ? "border-color:var(--red)" : ""}">${esc2(c)}</button>`).join("");
@@ -694,6 +710,21 @@ $("#eCopy").onclick = async () => { try { await navigator.clipboard.writeText($(
 ["eTag", "eDate", "eVenue"].forEach((id) => $("#" + id).addEventListener("input", renderShare));
 const _rE = renderEditor;
 renderEditor = function () { _rE(); syncRuleInputs(); paintTpls(); renderShare(); };
+
+// ================= FLIP CARDS + 3D TILT =================
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-flip]"); if (!f || e.target.closest("button")) return;
+  f.classList.toggle("flipped");
+});
+const tilt = (sel) => document.addEventListener("pointermove", (e) => {
+  document.querySelectorAll(sel).forEach((el) => {
+    const r = el.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) { el.style.transform = ""; return; }
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(700px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateZ(6px)`;
+  });
+});
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tilt(".pcard, .who > div");
 
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();
