@@ -39,6 +39,9 @@ contract TicketALot is ERC721, ReentrancyGuard {
         uint256 withdrawn;   // organizer withdrawals, owed back if the event is cancelled
     }
     mapping(uint256 => Config) public config;
+    /// Gate team on-chain: staff approved by the organizer can check tickets in.
+    mapping(uint256 => mapping(address => bool)) public gateStaff;
+    event GateStaffSet(uint256 indexed eventId, address indexed staff, bool allowed);
 
     /// v3 safety rules
     uint256 public constant DRAW_GRACE = 3 days;     // no draw this long after entries close -> everyone can take their deposit back
@@ -132,7 +135,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
         Event storage e = events[id];
         require(e.phase == Phase.Registration, "already drawn");
         require(config[id].mode == 0 && !config[id].cancelled, "not a draw event");
-        require(!drawExpired(id), "draw window closed");   // entrants may already have taken their deposits back
+        require(!drawExpired(id), "draw window passed: entrants can claim refunds");
         require(keccak256(abi.encodePacked(seed)) == e.seedCommit, "seed mismatch");
         e.seed = seed;
         e.randomness = keccak256(abi.encodePacked(seed, block.prevrandao));
@@ -151,8 +154,17 @@ contract TicketALot is ERC721, ReentrancyGuard {
         emit Drawn(id, seed, e.randomness, o.length);
     }
 
-    /// @notice Gate check-in. The holder's wallet signs a short-lived code (the QR); a screenshot expires and works once.
-    function checkIn(uint256 tokenId, uint256 deadline, bytes calldata holderSig) external onlyOrganizer(tickets[tokenId].eventId) {
+    /// @notice Organizer approves or removes a gate worker for one event.
+    function setGateStaff(uint256 id, address staff, bool allowed) external onlyOrganizer(id) {
+        gateStaff[id][staff] = allowed;
+        emit GateStaffSet(id, staff, allowed);
+    }
+
+    /// @notice Gate check-in by the organizer or approved gate staff. The holder's wallet signs a short-lived
+    ///         code (the QR), so a screenshot expires within minutes and works only once.
+    function checkIn(uint256 tokenId, uint256 deadline, bytes calldata holderSig) external {
+        uint256 eid = tickets[tokenId].eventId;
+        require(msg.sender == events[eid].organizer || gateStaff[eid][msg.sender], "not gate staff");
         require(!tickets[tokenId].used, "already used");
         require(!config[tickets[tokenId].eventId].cancelled, "event cancelled");
         require(block.timestamp <= deadline, "gate code expired");
@@ -216,9 +228,10 @@ contract TicketALot is ERC721, ReentrancyGuard {
         if (config[id].cancelled) {
             // cancelled: everyone who paid gets the full amount back, winners included
             if (won[id][msg.sender]) e.proceeds -= e.price;
+        } else if (drawExpired(id)) {
+            // organizer never ran the draw in time: deposits must not be stuck forever
         } else {
-            // lost the draw, or the organizer never ran it in time
-            require((e.phase == Phase.Drawn && !won[id][msg.sender]) || drawExpired(id), "no refund");
+            require(e.phase == Phase.Drawn && !won[id][msg.sender], "no refund");
         }
         refunded[id][msg.sender] = true;
         _pay(msg.sender, e.price);
@@ -251,6 +264,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     function listForResale(uint256 tokenId, uint256 price) external {
         require(ownerOf(tokenId) == msg.sender && !tickets[tokenId].used, "cannot list");
+        require(!config[tickets[tokenId].eventId].cancelled, "event cancelled");
         Event storage e = events[tickets[tokenId].eventId];
         require(price > 0 && price <= uint256(e.price) * e.maxResaleBps / 10000, "above resale cap");
         tickets[tokenId].listPrice = price;
@@ -260,6 +274,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
     function buyResale(uint256 tokenId) external payable nonReentrant {
         Ticket storage t = tickets[tokenId];
         require(t.listPrice > 0 && msg.value == t.listPrice && !t.used, "not for sale");
+        require(!config[t.eventId].cancelled, "event cancelled");
         address seller = ownerOf(tokenId);
         t.listPrice = 0;
         marketTransfer = true; _transfer(seller, msg.sender, tokenId); marketTransfer = false;

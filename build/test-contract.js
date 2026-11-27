@@ -91,7 +91,7 @@ const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m
   await travel(3600 + 3 * DAY + 60);
   const b8 = await bal(a); const r8 = await (await C.connect(a).claimRefund(id8, G)).wait();
   ok((await bal(a)) - b8 + r8.gasUsed * r8.gasPrice === P, "deposit back in full after the draw window closes");
-  await revertsSim(() => C.draw.staticCall(id8, s8), "draw window closed", "late draw is blocked (no double spend)");
+  await revertsSim(() => C.draw.staticCall(id8, s8), "draw window passed", "late draw is blocked (no double spend)");
 
   console.log("9. gap fix: sales stay locked until the event starts");
   const s9 = ethers.hexlify(ethers.randomBytes(32)), start9 = (await now()) + 3600 + DAY;
@@ -116,9 +116,37 @@ const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m
   const stale = await gateCode(c, t10, 60); await travel(120);
   await revertsSim(() => C.checkIn.staticCall(t10, stale.deadline, stale.sig), "gate code expired", "expired code (old screenshot)");
   const fresh = await gateCode(c, t10, 590); // ganache is slow on reverts, so give the test code the contract's max life (10 min)
-  await reverts(C.connect(e).checkIn(t10, fresh.deadline, fresh.sig), "not organizer", "only the organizer's scanner can check in");
+  await reverts(C.connect(e).checkIn(t10, fresh.deadline, fresh.sig), "not gate staff", "a wallet that isn't organizer or gate staff can't check in");
   await (await C.checkIn(t10, fresh.deadline, fresh.sig, G)).wait(); ok((await C.tickets(t10)).used, "fresh code from the holder gets in");
   await revertsSim(() => C.checkIn.staticCall(t10, fresh.deadline, fresh.sig), "already used", "same code twice");
+
+  console.log("11. gate staff, abandoned v2 draws, no resale after cancel");
+  await (await C.createEventV2("Gate test", 3, P, 11000, (await now()) + 3600, ethers.ZeroHash, 1, 10000, true)).wait();
+  const id11 = await C.eventCount();
+  await (await C.connect(a).buyTicket(id11, { value: P })).wait();
+  const t11 = (await C.nextTokenId()) - 1n, code11 = await gateCode(a, t11, 590);
+  await revertsSim(() => C.connect(b).checkIn.staticCall(t11, code11.deadline, code11.sig), "not gate staff", "random wallet can't check in");
+  await reverts(C.connect(b).setGateStaff(id11, await b.getAddress(), true), "not organizer", "non-organizer can't add gate staff");
+  await (await C.setGateStaff(id11, await b.getAddress(), true)).wait();
+  await (await C.connect(b).checkIn(t11, code11.deadline, code11.sig, G)).wait(); ok((await C.tickets(t11)).used, "approved gate staff checked a ticket in");
+  await revertsSim(() => C.connect(b).checkIn.staticCall(t11, code11.deadline, code11.sig), "already used", "same ticket twice");
+  await (await C.setGateStaff(id11, await b.getAddress(), false)).wait();
+  await (await C.connect(c).buyTicket(id11, { value: P })).wait();
+  const t11c = (await C.nextTokenId()) - 1n, code11c = await gateCode(c, t11c, 590);
+  await revertsSim(() => C.connect(b).checkIn.staticCall(t11c, code11c.deadline, code11c.sig), "not gate staff", "removed staff can't check in");
+  await (await C.connect(c).listForResale(t11c, P)).wait();
+  await (await C.cancelEvent(id11)).wait();
+  await reverts(C.connect(d).buyResale(t11c, { value: P }), "event cancelled", "no resale purchase after cancel");
+  await reverts(C.connect(c).listForResale(t11c, P), "event cancelled", "no new listing after cancel");
+
+  const s11 = ethers.hexlify(ethers.randomBytes(32));
+  await (await C.createEventV2("Abandoned", 1, P, 11000, (await now()) + 600, ethers.keccak256(s11), 0, 10000, true)).wait();
+  const id11b = await C.eventCount();
+  await (await C.connect(d).register(id11b, { value: P })).wait();
+  await reverts(C.connect(d).claimRefund(id11b), "no refund", "no early refund while the draw is still possible");
+  await travel(600 + 3 * DAY + 10);
+  await revertsSim(() => C.draw.staticCall(id11b, s11), "draw window passed", "organizer can't draw after the grace period");
+  await (await C.connect(d).claimRefund(id11b, G)).wait(); ok(await C.refunded(id11b, await d.getAddress()), "entrant got deposit back from an abandoned v2 draw");
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
