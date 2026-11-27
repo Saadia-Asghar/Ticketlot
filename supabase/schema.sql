@@ -129,3 +129,72 @@ drop policy if exists "team reads checkins" on public.checkins;
 drop policy if exists "team checks in"      on public.checkins;
 create policy "team reads checkins" on public.checkins for select using (public.role_in(event_id) in ('admin', 'volunteer'));
 create policy "team checks in"      on public.checkins for insert to authenticated with check (public.role_in(event_id) in ('admin', 'volunteer') and checked_by = auth.uid());
+
+-- =====================================================================
+-- v2: one-stop organizer features (safe to re-run)
+-- =====================================================================
+
+-- Event card + lifecycle fields
+alter table public.events add column if not exists kind          text not null default 'Event tickets';
+alter table public.events add column if not exists tagline       text;
+alter table public.events add column if not exists starts_at     text;          -- free text, e.g. "Sat 28 Nov, 6:00 PM"
+alter table public.events add column if not exists venue         text;
+alter table public.events add column if not exists color         text default '#e84142';
+alter table public.events add column if not exists cover_url     text;          -- public URL in the event-covers bucket
+alter table public.events add column if not exists capacity      int  not null default 20;
+alter table public.events add column if not exists price_avax    numeric not null default 0;
+alter table public.events add column if not exists resale_pct    int  not null default 110;
+alter table public.events add column if not exists status        text not null default 'open'
+  check (status in ('draft', 'open', 'drawn', 'cancelled', 'finished'));
+alter table public.events add column if not exists published     boolean not null default true;
+
+-- Entries: who signed up for which draw, and what happened to them
+create table if not exists public.entries (
+  id         bigserial primary key,
+  event_id   bigint not null references public.events(id) on delete cascade,
+  user_id    uuid references auth.users(id) on delete set null,
+  name       text not null,
+  email      text not null,
+  wallet     text,
+  risk       int  not null default 0,
+  reasons    text[] not null default '{}',
+  flagged    boolean not null default false,
+  result     text not null default 'pending' check (result in ('pending', 'won', 'waitlist', 'refunded', 'flagged')),
+  ticket_id  bigint,
+  created_at timestamptz not null default now(),
+  unique (event_id, email)                       -- one entry per email per event
+);
+alter table public.entries enable row level security;
+
+drop policy if exists "enter a draw"          on public.entries;
+drop policy if exists "see own entry"         on public.entries;
+drop policy if exists "admins manage entries" on public.entries;
+create policy "enter a draw"          on public.entries for insert to authenticated with check (user_id = auth.uid());
+create policy "see own entry"         on public.entries for select using (user_id = auth.uid() or public.role_in(event_id) in ('admin', 'volunteer'));
+create policy "admins manage entries" on public.entries for update using (public.role_in(event_id) = 'admin');
+
+-- Public, aggregate-only stats so the Events page can show "N entered" without exposing anyone
+create or replace function public.event_stats(e bigint)
+returns table (entered bigint, flagged bigint, won bigint, checked_in bigint)
+language sql stable security definer set search_path = public as $$
+  select (select count(*) from public.entries where event_id = e),
+         (select count(*) from public.entries where event_id = e and flagged),
+         (select count(*) from public.entries where event_id = e and result = 'won'),
+         (select count(*) from public.checkins where event_id = e)
+$$;
+
+-- Hide unpublished/draft events from the public
+drop policy if exists "events public read" on public.events;
+create policy "events public read" on public.events for select using (published or public.role_in(id) = 'admin');
+
+-- Cover images: public bucket, only signed-in users can upload into their own folder
+insert into storage.buckets (id, name, public) values ('event-covers', 'event-covers', true)
+on conflict (id) do nothing;
+drop policy if exists "covers public read"  on storage.objects;
+drop policy if exists "covers owner upload" on storage.objects;
+drop policy if exists "covers owner update" on storage.objects;
+create policy "covers public read"  on storage.objects for select using (bucket_id = 'event-covers');
+create policy "covers owner upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'event-covers' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "covers owner update" on storage.objects for update to authenticated
+  using (bucket_id = 'event-covers' and (storage.foldername(name))[1] = auth.uid()::text);

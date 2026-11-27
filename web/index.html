@@ -49,6 +49,12 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.dashgrid{display:grid;grid-template-columns:minmax(300px,2fr) minmax(260px,1fr);gap:16px}@media(max-width:800px){.dashgrid{grid-template-columns:1fr}}
+.erow{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.erow .thumb{width:56px;height:56px;border-radius:10px;background-size:cover;background-position:center}
+.erow .nums{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12px}.erow .nums b{color:var(--txt);font-size:14px}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#1f1f2b;color:var(--mut)}.pill.open{background:#123d26;color:#86efac}.pill.cancelled{background:#3b1215;color:#fca5a5}.pill.drawn{background:#1e2a4a;color:#93c5fd}
+.check li{margin:6px 0;color:var(--mut)}.check li.done{color:var(--ok)}.check li b{color:var(--txt)}
 .evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:12px}
 .evcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:var(--txt);padding:0;font-weight:400}
 .evcard:hover{transform:translateY(-2px);border-color:var(--c,var(--red))}
@@ -120,6 +126,7 @@ html[lang=ur] .pcard{text-align:right}
     <button class="ghost" data-go="explore">Events</button>
     <button class="ghost" data-go="attend" data-ur="ٹکٹ لیں">Attend</button>
     <button class="ghost" data-go="wallet" data-ur="والیٹ سیٹ اپ">Wallet setup</button>
+    <button class="ghost" data-go="dash">Dashboard</button>
     <button class="ghost" data-go="create" data-ur="ایونٹ بنائیں">Organize</button>
     <button class="ghost" data-go="gate" data-ur="گیٹ">Gate</button>
     <button class="ghost" data-go="verify" data-ur="تصدیق">Verify</button>
@@ -131,6 +138,17 @@ html[lang=ur] .pcard{text-align:right}
   <button id="connect">Connect Core Wallet</button>
 </header>
 <main>
+  <section id="t-dash">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-top:0"><div><h2>Organizer dashboard</h2><p class="lead" style="margin:0">Everything for your events in one place: entries, team, check-ins, money and wallet.</p></div><button data-go="create">New event</button></div>
+    </div>
+    <div class="dashgrid">
+      <div class="card"><h3>Your events</h3><div id="dEvents"></div></div>
+      <div class="card"><h3>Wallet & money</h3><div id="dWallet"></div></div>
+    </div>
+    <div class="card"><h3>Organizer checklist</h3><div id="dCheck"></div></div>
+  </section>
+
   <section id="t-login"><div class="card" id="loginBody"></div></section>
 
   <section id="t-home">

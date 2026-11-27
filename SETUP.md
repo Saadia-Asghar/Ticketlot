@@ -9,7 +9,7 @@ The app works without any of this in **demo mode** (pick a role on the Sign in p
 | **Gate volunteer** | An admin adds you by email (Organize → Team) | Gate |
 | **Attendee** | Everyone who signs in | Attend, Wallet, Verify |
 
-## 1. Supabase (login + roles)
+## 1. Supabase (login + roles): DONE for project mxnejanxzmjbunodlwmz (schema run, keys in web/auth.js, Site URL = http://localhost:5173)
 1. Create a free project at https://supabase.com (pick the Mumbai or Singapore region for Pakistan).
 2. **SQL Editor → New query** → paste all of `supabase/schema.sql` → **Run**. This creates profiles, events, team roles and gate check-ins, with row-level security.
 3. **Authentication → Providers → Email**: keep it enabled (magic link, no passwords).
