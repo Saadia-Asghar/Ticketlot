@@ -49,6 +49,18 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.topnav{display:flex;gap:4px;flex-wrap:wrap}.topnav button{padding:7px 11px}.topnav button.on{border-color:var(--red);background:#1d1419}
+.hero{text-align:center;padding:30px 0 20px}.hero h1{font-size:clamp(30px,5vw,48px);margin:0 0 10px}.hero h1 span{color:var(--red)}
+.hero>p{color:var(--mut);max-width:640px;margin:0 auto 24px;font-size:17px}
+.persona{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;text-align:left;margin-bottom:24px}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;color:var(--txt);font-weight:400;display:flex;flex-direction:column;gap:4px}
+.pcard:hover{border-color:var(--red)}.pcard span{font-size:30px}.pcard b{font-size:17px}.pcard small{color:var(--mut)}
+.track{display:flex;gap:0;margin:14px 0;flex-wrap:wrap}.track div{flex:1;min-width:110px;padding:10px;border-top:4px solid var(--line);color:var(--mut);font-size:13px}
+.track div.done{border-color:var(--ok);color:var(--txt)}.track div.now{border-color:var(--red);color:var(--txt);font-weight:600}
+.myticket{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.myticket .qr{padding:8px}
+.gateout{margin:18px 0;border-radius:16px;padding:40px 20px;text-align:center;font-size:26px;font-weight:800;background:#1f1f2b}
+.gateout.ok{background:#14532d;color:#bbf7d0}.gateout.bad{background:#7f1d1d;color:#fecaca}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
 @media(max-width:600px){header{padding:12px 16px}.step small{display:none}}
 </style>
 </head>
@@ -56,10 +68,56 @@ a{color:#ff7a7b}
 <header>
   <div><div class="logo">🎟 Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
   <span class="sp"></span>
-  <button class="ghost" data-go="chain">⛓ Go live on Fuji</button>
+  <div class="topnav">
+    <button class="ghost" data-go="home">Home</button>
+    <button class="ghost" data-go="attend">🙋 Attend</button>
+    <button class="ghost" data-go="create">🛠 Organize</button>
+    <button class="ghost" data-go="gate">🚪 Gate</button>
+    <button class="ghost" data-go="verify">🔍 Verify</button>
+    <button class="ghost" data-go="chain">⛓ Fuji</button>
+  </div>
   <button id="connect">Connect Core Wallet</button>
 </header>
 <main>
+  <section id="t-home">
+    <div class="hero">
+      <h1>Get in fairly. <span>Every time.</span></h1>
+      <p>Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
+      <div class="persona">
+        <button class="pcard" data-go="attend"><span>🙋</span><b>I want a ticket</b><small>Enter a draw, track your status, check if a ticket is real</small></button>
+        <button class="pcard" data-go="create"><span>🛠</span><b>I'm organizing</b><small>Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
+        <button class="pcard" data-go="gate"><span>🚪</span><b>I'm at the gate</b><small>Scan tickets with a clear yes or no, see how many are inside</small></button>
+        <button class="pcard" data-go="verify"><span>🔍</span><b>I want proof</b><small>Check for yourself that the draw wasn't rigged</small></button>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card"><h3>😤 The problem</h3><p class="muted">Bots buy out tickets in seconds. Fake tickets get sold on Facebook and WhatsApp. Organizers oversell, gates jam, and no one can prove who got in fairly.</p></div>
+      <div class="card"><h3>🎲 How it works</h3><p class="muted">1. Enter during the open window (speed doesn't matter). 2. AI flags bots and the organizer confirms. 3. A sealed random draw picks winners. 4. Winners get a QR ticket. Everyone else gets a refund or a place on the waitlist.</p></div>
+      <div class="card"><h3>🛡 Why you can trust it</h3><p class="muted">Tickets live on the Avalanche blockchain. Seats can't be oversold, a ticket can't be copied or used twice, resale is capped, and the draw can be re-checked by anyone.</p></div>
+    </div>
+  </section>
+
+  <section id="t-attend">
+    <div id="attendBody"></div>
+    <div class="card">
+      <h3>🛡 Is this ticket real?</h3>
+      <p class="lead">Someone selling you a ticket on WhatsApp or Facebook? Check the ticket number before you pay.</p>
+      <div class="row"><input id="chkId" type="number" placeholder="Ticket #, e.g. 7" style="max-width:200px"><button id="chkBtn">Check ticket</button></div>
+      <div id="chkOut" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="t-gate">
+    <div class="card">
+      <h2>🚪 Gate check-in</h2>
+      <p class="lead">Scan the QR code or type the ticket number. Each ticket gets in once.</p>
+      <div class="row"><input id="gateId" type="number" placeholder="Ticket #" style="max-width:220px;font-size:20px"><button id="gateBtn" class="big">Check in</button></div>
+      <div id="gateOut" class="gateout">Waiting for the first ticket…</div>
+      <div id="gateStats"></div>
+    </div>
+  </section>
+
+  <div id="orgChrome">
   <nav class="steps">
     <button class="step" data-go="create"><span class="n">1</span><b>Create</b><small>Describe your event</small></button>
     <button class="step" data-go="entries"><span class="n">2</span><b>Entries</b><small>People sign up, AI checks for bots</small></button>
@@ -70,6 +128,7 @@ a{color:#ff7a7b}
 
   <div class="guide"><div class="txt" id="guideTxt"></div><button class="big" id="guideBtn"></button></div>
   <div id="stats" class="stats"></div>
+  </div>
 
   <section id="t-create">
     <div class="card">

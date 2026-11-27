@@ -32,7 +32,7 @@ const S = { ev: null, entrants: [], drawn: null, tickets: [], me: null };
 function parseIntent(text) {
   const t = text.toLowerCase();
   const num = (re, d) => { const m = t.match(re); return m ? parseFloat(m[1]) : d; };
-  const kind = /workshop|seat/.test(t) ? "Workshop seats" : /merch|drop|sneaker|hoodie/.test(t) ? "Product drop" : /vip|meet/.test(t) ? "VIP experience" : /giveaway|sponsor/.test(t) ? "Sponsor giveaway" : "Event tickets";
+  const kind = /workshop|class|course/.test(t) ? "Workshop seats" : /merch|drop|sneaker|hoodie/.test(t) ? "Product drop" : /vip|meet/.test(t) ? "VIP experience" : /giveaway|sponsor/.test(t) ? "Sponsor giveaway" : "Event tickets";
   const nameM = text.match(/["“](.+?)["”]/) || text.match(/^([^,.]+)/);
   return {
     name: (nameM ? nameM[1] : "TicketALot Event").trim().slice(0, 60),
@@ -306,4 +306,79 @@ function guide() {
 const _render = render;
 render = function () { _render(); guide(); };
 $("#verifyBtn").addEventListener("click", () => { verified = !!S.drawn; guide(); });
-showTab("create"); render();
+// ================= PERSONA PAGES (from RESEARCH.md) =================
+const ORG = ["create", "entries", "results", "tickets"];
+const _showTab = showTab;
+showTab = function (id) {
+  _showTab(id);
+  $("#orgChrome").hidden = !ORG.includes(id);
+  document.querySelectorAll(".topnav button").forEach((b) => b.classList.toggle("on", b.dataset.go === id || (b.dataset.go === "create" && ORG.includes(id))));
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  if (id === "attend") renderAttend();
+  if (id === "gate") renderGate();
+};
+const sample = () => { $("#agentInput").value = '"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, closes in 10 min'; $("#agentGo").click(); $("#simReg").click(); };
+
+function renderAttend() {
+  const ev = S.ev, me = S.entrants.find((e) => e.me), d = S.drawn;
+  if (!ev) { $("#attendBody").innerHTML = `<div class="card empty"><h2>No open draws right now</h2><p>When an organizer opens one, it shows up here.</p><button id="aSample">Load a sample event to try it</button></div>`; $("#aSample").onclick = () => { sample(); showTab("attend"); }; return; }
+  const myT = S.tickets.find((t) => t.owner === S.me), wpos = d && S.me ? d.order.indexOf(S.me) - d.cursor + 1 : 0;
+  const stage = !me ? 0 : !d ? 1 : 2;
+  const result = !me ? "" : !d ? "" : me.flagged ? "flag" : myT ? "won" : S.myRefunded ? "refunded" : wpos > 0 ? "wait" : "lost";
+  const steps = ["Enter", "Wait for the draw", result === "won" ? "🎉 You won" : result === "wait" ? `Waitlist #${wpos}` : result === "refunded" ? "Refunded" : "Result"];
+  const msg = {
+    "": stage === 0 ? `Entering costs a <b>${ev.price} AVAX deposit</b>. If you don't win, you get all of it back. Entering early doesn't help: everyone in the window has the same chance.` : `You're in! The draw happens when entries close. <b>Your odds right now: ${Math.min(100, Math.round(ev.capacity / Math.max(1, S.entrants.filter((e) => !e.flagged).length) * 100))}%</b>. Nothing to do until then.`,
+    won: `🎉 <b>You got a ticket!</b> Show this QR code at the gate. Can't go? Return it for a full refund and it goes to the next person waiting.`,
+    wait: `Not this time, but you're <b>#${wpos} on the waitlist</b>. If a winner returns their ticket, it's yours automatically. Or take your deposit back now.`,
+    lost: `Not this time. Your <b>${ev.price} AVAX</b> deposit is waiting for you.`,
+    refunded: `✅ Your ${ev.price} AVAX deposit was returned.`,
+    flag: `Your entry was flagged as suspicious, so it wasn't in the draw. Your deposit is refundable. If this is a mistake, contact the organizer.`,
+  }[result];
+  $("#attendBody").innerHTML = `<div class="card">
+    <small class="muted">${ev.kind}</small><h2>${ev.name}</h2>
+    <p class="muted">${ev.capacity} spots · ${S.entrants.length} people entered · resale capped at ${ev.maxResalePct}% of the price</p>
+    <div class="track">${steps.map((s, i) => `<div class="${i < stage || (i === 2 && d && me) ? "done" : i === stage ? "now" : ""}">${i + 1}. ${s}</div>`).join("")}</div>
+    <p>${msg}</p>
+    ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "✅ Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
+    <div class="row">
+      ${stage === 0 && !d ? `<button id="aEnter" class="big">🙋 Enter the draw</button>` : ""}
+      ${stage === 1 ? `<button class="ghost" data-go2="create">See what's happening (organizer view)</button>` : ""}
+      ${myT && !myT.used ? `<button class="ghost" id="aReturn">Can't go? Return for refund</button>` : ""}
+      ${d && me && !myT && !S.myRefunded ? `<button id="aRefund">💸 Get my deposit back</button>` : ""}
+    </div></div>`;
+  if (myT && window.QRCode) new QRCode($("#myqr"), { text: `ticketalot:demo:${myT.id}:${myT.owner}`, width: 140, height: 140 });
+  const en = $("#aEnter"); if (en) en.onclick = () => { $("#selfReg").click(); renderAttend(); };
+  const rt = $("#aReturn"); if (rt) rt.onclick = () => { if (confirm("Return your ticket? You get a full refund and it goes to the next person on the waitlist.")) { returnTicket(myT.id); S.myRefunded = true; renderAttend(); } };
+  const rf = $("#aRefund"); if (rf) rf.onclick = () => { S.myRefunded = true; log(`💸 ${short(S.me)} claimed their ${ev.price} AVAX refund`); toast("Deposit returned to your wallet"); renderAttend(); };
+  document.querySelectorAll("[data-go2]").forEach((b) => (b.onclick = () => showTab(b.dataset.go2)));
+}
+
+$("#chkBtn").onclick = () => {
+  const id = +$("#chkId").value, t = S.tickets.find((x) => x.id === id), out = $("#chkOut");
+  if (!S.ev) return (out.innerHTML = `<p class="muted">No events yet.</p>`);
+  if (!t) return (out.innerHTML = `<div class="gateout bad" style="font-size:18px;padding:20px">⛔ Ticket #${id || "?"} does not exist. Don't pay for it.</div>`);
+  const cap = (S.ev.price * S.ev.maxResalePct / 100).toFixed(3);
+  out.innerHTML = t.used ? `<div class="gateout bad" style="font-size:18px;padding:20px">⛔ Real ticket, but it has <b>already been used</b>. Don't pay for it.</div>`
+    : `<div class="gateout ok" style="font-size:18px;padding:20px">✅ Genuine ticket for ${S.ev.name}, not used yet.</div><p class="muted">Owner: <span class="mono">${short(t.owner)}</span>. Only buy it through Ticket-a-Lot resale. The maximum price is <b>${cap} AVAX</b>. Anyone asking for more is breaking the rules, and the transfer would be refused.</p>`;
+};
+
+let gate = { ok: 0, bad: 0 };
+function renderGate() {
+  const cap = S.ev ? S.ev.capacity : 0, inside = S.tickets.filter((t) => t.used).length;
+  $("#gateStats").innerHTML = !S.ev ? `<p class="muted">No event yet. Run a draw first (Organize), then check people in here.</p>` :
+    `<p><b>${inside}</b> of ${cap} inside · ${gate.bad} rejected</p><div class="bar"><i style="width:${cap ? (inside / cap) * 100 : 0}%"></i></div>
+     <p class="muted" style="margin-top:10px">Demo tip: valid ticket numbers are ${S.tickets.map((t) => t.id).slice(0, 8).join(", ")}${S.tickets.length > 8 ? "…" : ""}</p>`;
+}
+const gateCheck = () => {
+  const id = +$("#gateId").value, t = S.tickets.find((x) => x.id === id), o = $("#gateOut");
+  if (!t) { gate.bad++; o.className = "gateout bad"; o.innerHTML = `⛔ DENIED<br><small>Ticket #${id || "?"} doesn't exist (fake)</small>`; }
+  else if (t.used) { gate.bad++; o.className = "gateout bad"; o.innerHTML = `⛔ DENIED<br><small>Ticket #${id} was already used</small>`; log(`⛔ Gate: ticket #${id} rejected (already used)`); }
+  else { t.used = true; t.list = 0; gate.ok++; o.className = "gateout ok"; o.innerHTML = `✅ WELCOME<br><small>Ticket #${id} · ${short(t.owner)}</small>`; log(`🚪 Gate: ticket #${id} checked in`); render(); }
+  $("#gateId").value = ""; $("#gateId").focus(); renderGate();
+};
+$("#gateBtn").onclick = gateCheck;
+$("#gateId").addEventListener("keydown", (e) => e.key === "Enter" && gateCheck());
+
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => showTab(b.dataset.go)));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
+showTab(location.hash.slice(1) || "home"); render();

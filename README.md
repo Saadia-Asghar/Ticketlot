@@ -5,6 +5,7 @@ AI-assisted, verifiably fair ticketing and allocation on Avalanche. Built for BA
 - `contracts/TicketALot.sol`: ERC-721 tickets, commit-reveal random draw, escrowed refunds, waitlist, capped resale, single-use check-in
 - `web/`: demo mode (no wallet needed) + live mode on Fuji via Core Wallet
 - `PLAN.md`: full plan, architecture, deployment steps, demo script
+- `RESEARCH.md`: user research, personas, and how they shaped each page
 
 ## Run locally
 ```
