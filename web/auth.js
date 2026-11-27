@@ -66,7 +66,7 @@ function renderLogin() {
     return;
   }
   box.innerHTML = `<h2>Sign in or create an account</h2>
-    <p class="lead">Any email works, including Gmail. No links to click: just your email and a password.</p>
+    <p class="lead">Any email works.</p>
     <div class="enter"><div><label>Name (only for new accounts)</label><input type="text" id="lName" autocomplete="name" placeholder="Hira Khan"></div>
     <div><label>Email</label><input type="text" id="lEmail" autocomplete="email" inputmode="email" placeholder="you@gmail.com"></div>
     <div><label>Password (at least 6 characters)</label><input type="password" id="lPass" autocomplete="current-password"></div></div>
@@ -107,7 +107,7 @@ async function linkWallet() {
   if (!window.ethereum) { toast("No wallet found. Let's set one up first."); return showTab("wallet"); }
   try {
     const [addr] = await window.ethereum.request({ method: "eth_requestAccounts" });
-    const msg = `Link this wallet to my Ticket-a-Lot account\nAccount: ${A.profile?.email}\nTime: ${new Date().toISOString()}`;
+    const msg = `Link this wallet to my Ticket-Lot account\nAccount: ${A.profile?.email}\nTime: ${new Date().toISOString()}`;
     const sig = await window.ethereum.request({ method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), addr] });
     if (ethers.verifyMessage(msg, sig).toLowerCase() !== addr.toLowerCase()) return toast("Signature didn't match the wallet", true);
     const wallet = addr.toLowerCase();
@@ -238,7 +238,7 @@ async function renderDash() {
       st: { entered: S.entrants.length, flagged: S.entrants.filter((x) => x.flagged).length, won: S.drawn ? S.drawn.winners.length : 0, checked_in: S.tickets.filter((t) => t.used).length } }];
   }
   $("#dEvents").innerHTML = mine.length ? mine.map((e) => {
-    const bg = e.cover_url ? `url(${e.cover_url}) center/cover` : `linear-gradient(135deg,${e.color || "#e84142"},#111118)`;
+    const bg = e.cover_url ? `url(${e.cover_url}) center/cover` : (e.color || "#6a4be0");
     const sales = (e.st.won ?? 0) * Number(e.price_avax);
     return `<div class="erow"><div class="thumb" style="background:${bg}"></div>
       <div><b>${esc(e.title)}</b> <span class="pill ${e.status}">${e.status}</span><div class="muted" style="font-size:12px">${esc(e.kind)}${e.starts_at ? " · " + esc(e.starts_at) : ""}</div>

@@ -2,274 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ticket-a-Lot</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#0b0b10;--panel:#15151d;--line:#262633;--txt:#ececf1;--mut:#9a9aab;--red:#e84142;--ok:#2ecc71;--gold:#f5b041}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 Inter,sans-serif}
-header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.logo{font-weight:800;font-size:22px}.logo b{color:var(--red)}.tag{color:var(--mut);font-size:13px}
-header .sp{margin-left:auto}
-button{background:var(--red);color:#fff;border:0;border-radius:10px;padding:9px 16px;font:600 14px Inter;cursor:pointer}
-button:hover{filter:brightness(1.1)}button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
-button.big{padding:12px 22px;font-size:16px}button:disabled{opacity:.4;cursor:not-allowed}
-main{max-width:1150px;margin:0 auto;padding:20px 16px 60px}
-/* stepper */
-.steps{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.step{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--txt);font-weight:400}
-.step b{display:block;font-size:14px}.step small{color:var(--mut)}
-.step .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font-size:12px;font-weight:800;margin-right:6px}
-.step.done .n{background:var(--ok);color:#000}.step.on{border-color:var(--red);background:#1d1419}.step.on .n{background:var(--red)}
-.guide{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,#2a1216,#15151d);border:1px solid var(--red);border-radius:14px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap}
-.guide .txt{flex:1;min-width:240px}.guide .txt b{font-size:17px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
-h2{margin:0 0 4px}h3{margin:0 0 8px;font-size:16px}.lead{color:var(--mut);margin:0 0 12px}
-textarea,input[type=text],input[type=number]{width:100%;background:#0f0f15;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font:14px Inter}
-label{font-size:13px;color:var(--mut)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chip{background:#1f1f2b;border:1px solid var(--line);color:var(--txt);font-weight:400;font-size:13px;padding:6px 10px;border-radius:999px}
-.mono{font-family:"JetBrains Mono",monospace;font-size:12px;word-break:break-all}.muted{color:var(--mut)}.warn{color:var(--gold)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}.stat div{font-size:22px;font-weight:800}.stat small{color:var(--mut)}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--panel)}
-tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width:180px}
-.risk{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;background:hsl(calc(120 - var(--r)*1.2),60%,30%)}
-.scroll{max-height:460px;overflow:auto;margin-top:10px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}ol{margin:0;padding-left:22px;max-height:380px;overflow:auto}
-.promoted{color:var(--ok)}
-.tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
-.ticket{display:flex;gap:12px;background:linear-gradient(135deg,#1c1c27,#15151d);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:12px}
-.ticket.mine{border-left-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.ticket.used{opacity:.55;border-left-color:var(--ok)}.ticket button{padding:5px 9px;font-size:12px}
-.qr{background:#fff;padding:4px;border-radius:6px;height:fit-content}
-.empty{text-align:center;padding:30px;color:var(--mut)}.empty button{margin-top:10px}
-#log{list-style:none;padding:0;margin:0;font-size:13px;max-height:220px;overflow:auto}#log li{padding:4px 0;border-bottom:1px dashed var(--line)}#log span{color:var(--mut)}
-.big-ok{font-size:18px}details summary{cursor:pointer;color:var(--mut);margin:10px 0}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
-#toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
-a{color:#ff7a7b}
-.livebox{background:linear-gradient(135deg,#0f2a1c,#15151d);border:1px solid #1e6b3d;border-radius:12px;padding:12px 14px;margin:12px 0}.lvtickets div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
-.chip.on{border-color:var(--red);background:#2a1216}
-.taste{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
-.featured h3{margin:14px 0 8px}.frow{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
-.fcard{flex:0 0 260px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;color:var(--txt);text-align:left;font-weight:400}.fcard:hover{border-color:var(--c)}
-.fcover{height:110px;position:relative}.fcover .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}.fcover .st{position:absolute;top:8px;right:8px;background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
-.fbody{padding:10px 12px;display:flex;flex-direction:column;gap:2px}.fbody span{color:var(--mut);font-size:12px}
-/* Tiki the talking ticket */
-.tiki{position:fixed;left:16px;bottom:16px;z-index:25;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
-.tiki-body{width:96px;cursor:pointer;pointer-events:auto;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
-.tiki-body svg,.tiki-back svg,.otiki svg{width:100%;height:auto;display:block}
-.tiki.talk .tiki-body{animation:bob 3s ease-in-out infinite,hop .45s ease-out}
-.tiki[data-mood=happy] .mouth{d:path("M34 52q15 16 30 0")}.tiki[data-mood=sad] .mouth{d:path("M38 60q11 -8 22 0")}
-.tiki .eyes{animation:blink 5s infinite;transform-origin:50px 38px}
-.tiki-bubble{order:2;max-width:260px;background:#fff;color:#1b1b24;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-bottom:46px;pointer-events:auto}
-.tiki-x{order:3;pointer-events:auto;background:#1f1f2b;color:var(--mut);border:1px solid var(--line);width:24px;height:24px;padding:0;border-radius:50%;font-size:14px;line-height:1;align-self:flex-start}
-.tiki-back{position:fixed;left:12px;bottom:12px;width:44px;padding:4px;background:transparent;z-index:25}
-@keyframes bob{50%{transform:translateY(-6px)}}@keyframes hop{30%{transform:translateY(-14px) rotate(-6deg)}}
-@keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
-@media(max-width:640px){.tiki-body{width:70px}.tiki-bubble{max-width:190px;font-size:12px}}
-@media(prefers-reduced-motion:reduce){.tiki-body,.tiki .eyes{animation:none}}
-/* onboarding + transfer dialogs */
-#onb,#xfer{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:45;display:grid;place-items:center;padding:16px;overflow:auto}#onb[hidden],#xfer[hidden]{display:none}
-.obox{background:var(--panel);border:1px solid var(--red);border-radius:18px;padding:22px;width:min(620px,100%);position:relative}
-.otiki{width:90px;margin:-60px auto 6px;animation:bob 3s ease-in-out infinite}
-.osteps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.osteps span{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 10px}.osteps .on{border-color:var(--red);color:var(--txt)}.osteps .done{color:#86efac;border-color:#1e6b3d}
-.orole{display:grid;gap:10px;margin:12px 0}.orole button{background:#0f0f15;border:1px solid var(--line);color:var(--txt);text-align:left;padding:14px;display:flex;flex-direction:column;gap:2px;font-weight:400}.orole button:hover{border-color:var(--red)}.orole b{font-size:16px}.orole span{color:var(--mut);font-size:13px}
-.okbox{background:#14261b;border:1px solid #1e6b3d;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}.okbox:empty{display:none}
-.osum{list-style:none;padding:0;margin:10px 0}.osum li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}.osum span{color:var(--mut)}
-/* organizers */
-.orgstrip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}.orgchip{display:flex;align-items:center;gap:8px;background:#0f0f15;border:1px solid var(--line);color:var(--txt);padding:5px 12px 5px 5px;border-radius:999px;font-weight:600;font-size:13px}.orgchip.on{border-color:var(--red)}
-.orgchip img{width:28px;height:28px;border-radius:50%;object-fit:cover}
-.orghead{display:flex;gap:16px;align-items:center;background:#0f0f15;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.orghead img{width:72px;height:72px;border-radius:16px;object-fit:cover}.orghead h3{margin:0}
-.orged{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.orglogo{width:96px;height:96px;border-radius:20px;background:#0f0f15 center/cover;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
-/* refunds */
-.policy{background:#0f0f15;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px;color:var(--mut)}.policy b{color:var(--txt)}
-.rtrack{margin-top:10px;background:#14261b;border:1px solid #1e6b3d;border-radius:10px;padding:10px 12px;font-size:13px}.rstep{margin-top:6px}.rstep .ok{background:#123d26;color:#86efac;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-right:6px}
-#studio{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:40;display:grid;place-items:center;padding:16px;overflow:auto}#studio[hidden]{display:none}
-.sbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(1000px,100%);max-height:95vh;overflow:auto}
-.sgrid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1.2fr);gap:20px;margin-top:12px}@media(max-width:760px){.sgrid{grid-template-columns:1fr}}
-.sctl{display:flex;flex-direction:column;gap:6px}
-.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{background:#0f0f15;border:1px solid var(--line);color:var(--txt);font-size:13px;padding:7px 10px}.seg button.on{border-color:var(--red);background:#2a1216}
-.sprev{display:grid;place-items:center;background:#0b0b10;border-radius:12px;padding:12px}.sprev canvas{max-width:100%;max-height:70vh;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.soc{font-size:13px;padding:8px 12px}#shIG{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}#shLI{background:#0a66c2}#shX{background:#000;border:1px solid #333}#shWA{background:#25d366;color:#05210f}#shFB{background:#1877f2}
-.why6{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px}.why6 .card{margin:0}.why6 h3{margin-bottom:4px}
-.whyhero{background:linear-gradient(120deg,#2a1216,#15151d 60%)}
-table.cmp td,table.cmp th{white-space:normal;min-width:110px}table.cmp td:first-child{min-width:200px;color:var(--txt)}
-table.cmp th.us{color:var(--red)}td.y{color:#86efac;font-weight:600}td.p{color:#fcd34d}td.n{color:#fca5a5}
-.btnlink{background:var(--red);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;text-decoration:none}
-.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);margin-right:6px;vertical-align:middle;animation:pulse 2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}
-footer.proof{text-align:center;color:var(--mut);font-size:13px;padding:18px 16px 28px;border-top:1px solid var(--line)}footer.proof a{color:var(--txt)}
-.collect{background:linear-gradient(135deg,#1b1630,#15151d);border:1px solid #5b4bb7;border-radius:12px;padding:12px 14px;margin:12px 0}.collect b{color:#c4b5fd}
-.modes{display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:#0f0f15;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 12px}
-.modes .mode{background:transparent;color:var(--mut);border-radius:999px;padding:6px 12px;font-size:13px}
-.modes .mode.on{background:var(--red);color:#fff}
-.topnav button.hidden-by-mode{display:none}
-.typetip{background:#121a2a;border:1px solid #23406e;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}.typetip:empty{display:none}.typetip b{color:var(--txt)}
-.modebanner{background:#0f0f15;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px;color:var(--mut)}.modebanner b{color:var(--txt)}
-.flip{perspective:1100px;cursor:pointer;min-height:380px}
-.flip-in{position:relative;width:100%;height:100%;min-height:380px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
-.flip.flipped .flip-in{transform:rotateY(180deg)}
-@media (hover:hover){.flip:hover .flip-in{transform:rotateY(180deg)}}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.face.back{transform:rotateY(180deg);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,var(--panel)),var(--panel) 70%);border-color:var(--c)}
-.face.back .evbody{height:100%;justify-content:space-between}
-.facts{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}.facts li{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:4px;font-size:13px}.facts span{color:var(--mut)}
-.face.back .go{border:0;cursor:pointer;width:100%;padding:10px;font-size:15px}
-.hint{color:var(--mut);font-weight:400!important;font-size:11px}
-@media (hover:hover){.hint::after{content:" / hover"}}
-.pcard,.who>div{transition:transform .15s ease-out;transform-style:preserve-3d;will-change:transform}
-@media (prefers-reduced-motion:reduce){.flip-in{transition:none}}
-label.inline{display:flex;gap:8px;align-items:center;color:var(--txt);font-size:14px;margin:6px 0}
-.sharekit{margin-top:12px}.sharekit textarea{font:13px/1.5 "JetBrains Mono",monospace}
-.confirmbar{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.confirmbar:empty{display:none}
-.confirmbox{background:#14261b;border:1px solid #1e6b3d;border-radius:12px;padding:12px 14px;margin:12px 0}.confirmbox.wait{background:#2a2410;border-color:#6b561e}
-.tconf{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:6px}.tconf.y{background:#123d26;color:#86efac}.tconf.n{background:#3a2f10;color:#fcd34d}
-.dashgrid{display:grid;grid-template-columns:minmax(300px,2fr) minmax(260px,1fr);gap:16px}@media(max-width:800px){.dashgrid{grid-template-columns:1fr}}
-.erow{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.erow .thumb{width:56px;height:56px;border-radius:10px;background-size:cover;background-position:center}
-.erow .nums{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12px}.erow .nums b{color:var(--txt);font-size:14px}
-.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#1f1f2b;color:var(--mut)}.pill.open{background:#123d26;color:#86efac}.pill.cancelled{background:#3b1215;color:#fca5a5}.pill.drawn{background:#1e2a4a;color:#93c5fd}
-.check li{margin:6px 0;color:var(--mut)}.check li.done{color:var(--ok)}.check li b{color:var(--txt)}
-.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:12px}
-.evcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:var(--txt);padding:0;font-weight:400}
-.evcard:hover{transform:translateY(-2px);border-color:var(--c,var(--red))}
-.cover{height:140px;background:var(--bgc);background-size:cover;background-position:center;position:relative;display:flex;align-items:flex-end;padding:12px}
-.cover .ttl{font-size:22px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);max-width:90%}
-.cover .tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
-.cover .st{position:absolute;top:10px;right:10px;background:var(--c,var(--red));color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
-.evbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px}.evbody b{font-size:16px}.evbody .m{color:var(--mut);font-size:13px}
-.evbody .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.evbody .ft span{font-weight:700}
-.evbody .go{background:var(--c,var(--red));color:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
-.editor{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,340px);gap:18px}@media(max-width:700px){.editor{grid-template-columns:1fr}}
-.eform{display:flex;flex-direction:column;gap:6px}
-.upload{background:var(--red);color:#fff;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:14px}
-.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatches button{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}.swatches button.on{border-color:#fff}
-.banner{border-radius:14px;margin:-4px 0 14px}.cover.banner{height:170px}
-.rolechip{color:var(--gold);font-weight:600}
-.topnav button.locked{opacity:.55}.topnav button.locked::after{content:" (team)";font-size:11px;color:var(--mut)}
-.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.roles div{background:#0f0f15;border:1px solid var(--line);border-radius:10px;padding:12px;opacity:.6}
-.roles div.on{opacity:1;border-color:var(--gold)}.roles b{display:block}.roles span{color:var(--mut);font-size:13px}
-.demobox{margin-top:16px;background:#1f1a10;border:1px solid #5c4a1a;border-radius:10px;padding:12px;font-size:14px}
-.gatenote{background:#2a1216;border:1px solid var(--red);border-radius:10px;padding:10px 14px;margin-bottom:14px}
-select{background:#0f0f15;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font:14px Inter}
-.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.who div{background:#0f0f15;border-radius:10px;padding:12px}.who b{display:block}.who span{color:var(--mut);font-size:13px}
-.next{margin:0;padding-left:20px;color:var(--mut)}.next li{margin:5px 0}.next b{color:var(--txt)}
-.pkr{color:var(--mut);font-weight:400;font-size:12px;margin-left:6px}
-html[lang=ur] [data-ur],html[lang=ur] [data-urhtml],html[lang=ur] .ur{font-family:"Noto Nastaliq Urdu",serif;line-height:2;direction:rtl}
-html[lang=ur] .pcard{text-align:right}
-.cost{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;max-width:460px}
-.cost div{display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)}.cost div b{color:var(--txt)}.cost .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;color:var(--txt);font-weight:600}
-.enter{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;max-width:640px}.small{font-size:13px}
-#help{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow:auto;z-index:20;box-shadow:-20px 0 40px rgba(0,0,0,.4)}
-#help .hhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#help li{margin:6px 0;color:var(--mut)}#help li b{color:var(--txt)}.hfoot{margin-top:16px}
-#tour{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:30;padding:16px}
-.tbox{background:var(--panel);border:1px solid var(--red);border-radius:16px;padding:24px;max-width:460px;width:100%}.tbox small{color:var(--mut)}.tbox h2{margin:6px 0}
-.faq details{border-bottom:1px solid var(--line);padding:4px 0}.faq summary{color:var(--txt);font-weight:600}.faq p{color:var(--mut);margin:6px 0 10px}
-#tour[hidden],#help[hidden]{display:none}
-.flownav{display:flex;justify-content:space-between;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
-.flownav button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:200px}.flownav .nx{align-items:flex-end;margin-left:auto}
-.flownav small{font-weight:400;opacity:.75;font-size:12px}
-.flowpos{color:var(--mut);font-size:13px;margin-bottom:10px}
-.topnav{display:flex;gap:4px;flex-wrap:wrap}.topnav button{padding:7px 11px}.topnav button.on{border-color:var(--red);background:#1d1419}
-.hero{text-align:center;padding:30px 0 20px}.hero h1{font-size:clamp(30px,5vw,48px);margin:0 0 10px}.hero h1 span{color:var(--red)}
-.hero>p{color:var(--mut);max-width:640px;margin:0 auto 24px;font-size:17px}
-.persona{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;text-align:left;margin-bottom:24px}
-.pcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;color:var(--txt);font-weight:400;display:flex;flex-direction:column;gap:4px}
-.pcard:hover{border-color:var(--red)}.pcard span{font-size:30px}.pcard b{font-size:17px}.pcard small{color:var(--mut)}
-.track{display:flex;gap:0;margin:14px 0;flex-wrap:wrap}.track div{flex:1;min-width:110px;padding:10px;border-top:4px solid var(--line);color:var(--mut);font-size:13px}
-.track div.done{border-color:var(--ok);color:var(--txt)}.track div.now{border-color:var(--red);color:var(--txt);font-weight:600}
-.myticket{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.myticket .qr{padding:8px}
-.gateout{margin:18px 0;border-radius:16px;padding:40px 20px;text-align:center;font-size:26px;font-weight:800;background:#1f1f2b}
-.gateout.ok{background:#14532d;color:#bbf7d0}.gateout.bad{background:#7f1d1d;color:#fecaca}
-.scam ul{margin:0;padding-left:20px;color:var(--mut)}.scam li{margin:4px 0}.scam b{color:var(--txt)}
-.badge{display:inline-block;background:#123d26;color:#86efac;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
-.wstep{display:flex;gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
-.wstep .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:800}
-.wstep.done{border-color:#1e6b3d}.wstep.done .n{background:var(--ok);color:#000}.wstep.now{border-color:var(--red);background:#1d1419}.wstep.now .n{background:var(--red)}
-.wstep.later{opacity:.5}.wstep p{margin:4px 0;color:var(--mut)}
-.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.gloss div{background:#0f0f15;border-radius:10px;padding:10px}.gloss b{display:block}.gloss span{color:var(--mut);font-size:13px}
-.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-@media(max-width:600px){header{padding:12px 16px}.step small{display:none}}
-
-/* ===== clean-up layer (ui.js) ===== */
-header.clean{position:sticky;top:0;z-index:30;background:rgba(11,11,16,.92);backdrop-filter:blur(10px);display:flex;align-items:center;gap:20px;padding:12px 28px;flex-wrap:nowrap}
-header.clean .sp{flex:1}header.clean .topnav{flex-wrap:nowrap;gap:2px}
-header.clean .topnav button{border:0;background:transparent;color:var(--mut);font-weight:600;padding:8px 14px;border-radius:10px}
-header.clean .topnav button:hover{color:var(--txt);background:#15151d}header.clean .topnav button.on{color:var(--txt);background:#1d1419;border:0}
-header.clean .topnav button.locked::after{content:""}
-.menuwrap{position:relative}.menubtn{display:flex;align-items:center;gap:8px;background:#15151d;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:5px 14px 5px 5px}
-.avatar{width:30px;height:30px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:800;color:#fff}
-.menu{position:absolute;right:0;top:calc(100% + 8px);width:300px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
-.msec{padding:8px;border-bottom:1px solid var(--line)}.msec small{color:var(--mut);display:block;margin-bottom:6px}
-.mroles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mroles button{background:#0f0f15;border:1px solid var(--line);color:var(--txt);font-size:12px;padding:8px 4px}.mroles button.on{border-color:var(--red);background:#2a1216}
-.msec#mAccount{display:flex;flex-direction:column;gap:6px}.msec#mAccount button{width:100%}#userChip{display:block}#userChip button{width:100%}
-.mlinks{display:flex;flex-direction:column}.mlinks button{background:transparent;color:var(--txt);text-align:left;font-weight:500;padding:8px}.mlinks button:hover{background:#1f1f2b}
-.mrow{display:flex;gap:6px;border:0}.mrow button{flex:1;font-size:13px;padding:7px}
-.mtiny{background:transparent;color:var(--mut);font-size:12px;font-weight:400;width:100%;padding:8px}
-@media(max-width:760px){header.clean{flex-wrap:wrap;padding:10px 14px;gap:8px}header.clean .topnav{order:3;width:100%;overflow-x:auto}#menuLabel{display:none}}
-main{max-width:1080px;padding:28px 20px 80px}.card{padding:24px;margin-bottom:22px;border-radius:18px}
-.lead{font-size:15px;max-width:640px}h2{font-size:24px;margin-bottom:6px}
-.hero{padding:10px 0 30px}.heroart{max-width:460px;margin:0 auto 6px}.heroart svg{width:100%;height:auto;animation:bob 5s ease-in-out infinite}
-.hero h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.02em}.hero>p{font-size:18px;max-width:560px}
-.persona{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;max-width:820px;margin:0 auto 30px}.pcard{padding:22px;text-align:center;align-items:center}
-.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:10px 0 30px}
-.steps3 div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px}
-.sico{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--red),#7c3aed);display:grid;place-items:center;font-weight:800;font-size:18px}
-.steps3 small{color:var(--mut)}
-details.adv{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:6px 0}details.adv summary{padding:12px 0;font-weight:600;cursor:pointer}details.adv[open]{padding-bottom:12px}
-.advbody{display:flex;flex-direction:column;gap:6px}
-body[data-mode=all] #orgChrome,body[data-mode=attendee] #orgChrome,body[data-mode=volunteer] #orgChrome{display:none}
-.guide{margin-bottom:22px}.stats{margin-bottom:22px}
-
-.how{background:linear-gradient(180deg,#15151d,#101016)}
-.ftabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 24px}
-.ftabs button{background:#0f0f15;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:10px 18px}
-.ftabs button.on{color:#fff;border-color:var(--c);background:color-mix(in srgb,var(--c) 25%,#0f0f15)}
-.fsteps{list-style:none;padding:0;margin:0 0 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;position:relative;max-height:none;overflow:visible}
-.fsteps li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;animation:rise .5s ease both;animation-delay:calc(var(--i)*90ms)}
-.ficon{position:relative;width:72px;height:72px;border-radius:22px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--c),#1b1b24);box-shadow:0 10px 24px color-mix(in srgb,var(--c) 35%,transparent)}
-.ficon svg{width:38px;height:38px}.ficon span{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#fff;color:#111;font-size:12px;font-weight:800;display:grid;place-items:center}
-.fsteps b{font-size:15px}.fsteps small{color:var(--mut);font-size:13px;max-width:170px}
-@media(min-width:760px){.fsteps li:not(:last-child)::after{content:"";position:absolute;}}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.fsteps li{animation:none}}
-
-.reqlist{margin-top:12px}.req{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-.pill.pending{background:#3a2f10;color:#fcd34d}.pill.approved{background:#123d26;color:#86efac}.pill.rejected,.pill.removed{background:#3b1215;color:#fca5a5}
-#teamBox h4{margin:14px 0 4px;font-size:14px;color:var(--mut)}hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
-
-.xclose{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;padding:0;background:#1f1f2b;border:1px solid var(--line);color:var(--txt);font-size:22px;line-height:1;display:grid;place-items:center;z-index:2}
-.xclose:hover{background:var(--red);border-color:var(--red)}
-
-.ctop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.ctabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
-.ctabs button{background:transparent;color:var(--mut);border-radius:10px 10px 0 0;padding:10px 16px;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent}
-.ctabs button.on{color:var(--txt);border-bottom-color:var(--red)}
-.cbadge:not(:empty){margin-left:6px;background:var(--red);color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:2px}
-.kpi b{font-size:28px}.kpi span{color:var(--txt);font-weight:600;font-size:13px}.kpi small{color:var(--mut);font-size:12px}
-.kpis.small .kpi b{font-size:22px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-.todo{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:#0f0f15;border:1px solid var(--line);color:var(--txt);font-weight:500;margin-bottom:8px;padding:12px}
-.todo span{color:var(--red);font-weight:700;font-size:13px}
-.segctl{display:inline-flex;background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
-.segctl button{background:transparent;color:var(--mut);padding:8px 14px}.segctl button.on{background:var(--red);color:#fff}
-button.danger{border-color:#7f1d1d;color:#fca5a5}
-.elist{max-height:520px;overflow:auto}.erow2{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-.pill.flagged{background:#3b1215;color:#fca5a5}.pill.accepted{background:#123d26;color:#86efac}
-.bar.big{height:16px;border-radius:8px;margin-top:6px}
-.feed{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}.feed div{display:grid;grid-template-columns:90px 60px 1fr auto;gap:8px;padding:6px 10px;border-radius:8px;font-size:13px;background:#0f0f15}
-.feed .ok{border-left:3px solid var(--ok)}.feed .bad{border-left:3px solid var(--red)}.feed span:first-child,.feed small{color:var(--mut)}
-.vrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
-.mrow2{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.mrow2 small{display:block;color:var(--mut);font-size:12px;font-weight:400}
-</style>
+<title>Ticket-Lot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#f4eee2">
 </head>
 <body>
 <header>
-  <div><div class="logo">Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
+  <div><div class="logo">Ticket-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
   <span class="sp"></span>
   <div class="modes" role="group" aria-label="I'm here as">
     <span class="muted">I'm:</span>
@@ -298,7 +39,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 <main>
   <section id="t-dash">
     <div class="card">
-      <div class="row" style="justify-content:space-between;margin-top:0"><div><h2>Organizer dashboard</h2><p class="lead" style="margin:0">Everything for your events in one place: entries, team, check-ins, money and wallet.</p></div><button data-go="create">New event</button></div>
+      <div class="row" style="justify-content:space-between;margin-top:0"><div><h2>Organizer dashboard</h2><p class="lead" style="margin:0">Your events, team and money in one place.</p></div><button data-go="create">New event</button></div>
     </div>
     <div class="dashgrid">
       <div class="card"><h3>Your events</h3><div id="dEvents"></div></div>
@@ -311,24 +52,21 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 
   <section id="t-why">
     <div class="card whyhero">
-      <h2>Why Ticket-a-Lot instead of the usual ticketing?</h2>
-      <p class="lead">Other platforms sell tickets. Ticket-a-Lot <b>allocates</b> them fairly and proves it. Here's what that means for organizers and attendees.</p>
+      <h2>Why Ticket-Lot instead of the usual ticketing?</h2>
+      <p class="lead">Other platforms sell tickets. Ticket-Lot <b>allocates</b> them fairly, and proves it.</p>
     </div>
     <div class="why6">
-      <div class="card"><h3>A fair draw, not a race</h3><p class="muted">No crashing queues at launch time and no advantage for bots. Everyone who enters in the window gets the same chance.</p></div>
-      <div class="card"><h3>Proof anyone can check</h3><p class="muted">Winners come from a secret locked in before sign-ups, mixed with blockchain randomness. Anyone can recompute the result.</p></div>
-      <div class="card"><h3>No fakes, no copies</h3><p class="muted">Each ticket is a one-of-a-kind NFT on Avalanche and works once at the gate. A screenshot or forwarded PDF is useless.</p></div>
-      <div class="card"><h3>Scalping capped by code</h3><p class="muted">Tickets can only be resold inside Ticket-a-Lot, up to the cap you set. The contract refuses anything higher.</p></div>
-      <div class="card"><h3>Refunds without asking</h3><p class="muted">Deposits sit in the contract, not with the organizer. People who don't win take their money back themselves.</p></div>
-      <div class="card"><h3>Paid right after the draw</h3><p class="muted">Organizers withdraw ticket sales straight from the contract once winners are drawn, instead of waiting until after the event.</p></div>
-      <div class="card"><h3>Your attendee data is yours</h3><p class="muted">Export every entry as CSV any time. No platform sits between you and your community.</p></div>
-      <div class="card"><h3>Proof you were there</h3><p class="muted">After check-in the ticket stays in the attendee's wallet as a collectible. Organizers can reward fans who keep coming back.</p></div>
-      <div class="card"><h3>Built for Pakistan</h3><p class="muted">Urdu, rupee prices, email entry without crypto, and student-only draws using university emails.</p></div>
+      <div class="card"><h3>A draw, not a race</h3><p class="muted">Same chance for everyone who enters. No queue, no bots.</p></div>
+      <div class="card"><h3>Proof anyone can check</h3><p class="muted">Winners come from a sealed secret anyone can re-run.</p></div>
+      <div class="card"><h3>No fakes, no copies</h3><p class="muted">Each ticket is a one-of-a-kind NFT that works once.</p></div>
+      <div class="card"><h3>Resale capped by code</h3><p class="muted">The contract refuses any price above your cap.</p></div>
+      <div class="card"><h3>Refunds without asking</h3><p class="muted">Didn't win? Take your deposit back yourself.</p></div>
+      <div class="card"><h3>Built for Pakistan</h3><p class="muted">Urdu, rupee prices, and email entry.</p></div>
     </div>
     <div class="card">
       <h3>Side by side</h3>
       <div class="scroll" style="max-height:none"><table class="cmp">
-        <tr><th></th><th class="us">Ticket-a-Lot</th><th>Ticketmaster</th><th>Eventbrite</th><th>Luma</th><th>Google Forms + WhatsApp</th></tr>
+        <tr><th></th><th class="us">Ticket-Lot</th><th>Ticketmaster</th><th>Eventbrite</th><th>Luma</th><th>Google Forms + WhatsApp</th></tr>
         <tr><td>Fair draw instead of first-come</td><td class="y">Yes</td><td class="p">Partly (Verified Fan lottery, not explained)</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
         <tr><td>Result anyone can verify</td><td class="y">Yes, on-chain</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
         <tr><td>Bots flagged with reasons you can review</td><td class="y">Yes</td><td class="p">Partly (behind the scenes)</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
@@ -336,18 +74,18 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
         <tr><td>Resale price capped</td><td class="y">Yes, enforced</td><td class="p">Varies by event</td><td class="n">No resale market</td><td class="n">No</td><td class="n">No</td></tr>
         <tr><td>Automatic waitlist</td><td class="y">Yes, from the same draw</td><td class="p">Varies</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Manual</td></tr>
         <tr><td>Refunds without contacting anyone</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
-        <tr><td>Organizer payout timing</td><td class="y">After the draw</td><td class="p">Contract terms</td><td class="p">Varies, often after event</td><td class="p">Via Stripe</td><td class="p">Manual</td></tr>
+        <tr><td>Organizer payout timing</td><td class="y">When the event starts (fans protected)</td><td class="p">Contract terms</td><td class="p">Varies, often after event</td><td class="p">Via Stripe</td><td class="p">Manual</td></tr>
         <tr><td>Urdu and rupee prices</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="p">Whatever you type</td></tr>
       </table></div>
-      <p class="muted small">Comparison from public reviews and product pages as of Nov 2026; features vary by country and change over time. Sources in RESEARCH.md.</p>
+      <p class="muted small">From public product pages, Nov 2026. Sources in RESEARCH.md.</p>
     </div>
-    <div class="card"><div class="row" style="margin:0;justify-content:space-between"><div><b>See it working on Avalanche Fuji</b><br><span class="muted">The contract is live. Every draw, ticket and refund is a public transaction.</span></div><a class="btnlink" target="_blank" href="https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0">Open the contract on the explorer</a></div></div>
+    <div class="card"><div class="row" style="margin:0;justify-content:space-between"><div><b>See it working on Avalanche Fuji</b><br><span class="muted">Every draw, ticket and refund is public.</span></div><a class="btnlink" target="_blank" href="https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0">Open the contract</a></div></div>
   </section>
 
   <section id="t-home">
     <div class="hero">
       <h1 data-urhtml="ہر بار <span>منصفانہ داخلہ</span>">Get in fairly. <span>Every time.</span></h1>
-      <p data-ur="ٹکٹ-اے-لاٹ 'جو پہلے آئے وہ پائے' کی جگہ ایسی منصفانہ قرعہ اندازی لاتا ہے جسے کوئی بھی جانچ سکتا ہے۔ نہ بوٹس، نہ جعلی ٹکٹ، نہ بلیک میں مہنگے ٹکٹ، اور اگر آپ نہ جیتیں تو پوری رقم واپس۔">Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
+      <p data-ur="ٹکٹ-لاٹ 'جو پہلے آئے وہ پائے' کی جگہ ایسی منصفانہ قرعہ اندازی لاتا ہے جسے کوئی بھی جانچ سکتا ہے۔ نہ بوٹس، نہ جعلی ٹکٹ، نہ بلیک میں مہنگے ٹکٹ، اور اگر آپ نہ جیتیں تو پوری رقم واپس۔">Ticket-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
       <div class="row" style="justify-content:center;margin:-8px 0 22px"><button class="big" data-go="explore">See upcoming draws</button><button class="big ghost" data-go="why">Why it's better than other ticketing</button></div>
       <div class="persona">
         <button class="pcard" data-go="attend" data-setmode="attendee"><b data-ur="مجھے ٹکٹ چاہیے">I want a ticket</b><small data-ur="قرعہ اندازی میں حصہ لیں، اپنا نتیجہ دیکھیں، چیک کریں کہ ٹکٹ اصلی ہے">Enter a draw, track your status, check if a ticket is real</small></button>
@@ -363,34 +101,34 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
       <div class="card"><h3>Why you can trust it</h3><p class="muted">Tickets live on the Avalanche blockchain. Seats can't be oversold, a ticket can't be copied or used twice, resale is capped, and the draw can be re-checked by anyone.</p></div>
     </div>
     <div class="card">
-      <h3>Who uses Ticket-a-Lot</h3>
+      <h3>Who uses Ticket-Lot</h3>
       <div class="who">
-        <div><b>University societies & GDG chapters</b><span>Workshop seats, concert passes, dinners. Replaces Google Forms and WhatsApp payment screenshots.</span></div>
-        <div><b>Hackathons & conferences</b><span>Limited participant slots and swag, picked in a way applicants can check.</span></div>
-        <div><b>Concert & festival promoters</b><span>High-demand shows without fake tickets or overselling.</span></div>
-        <div><b>Brands & small businesses</b><span>Limited merch and product drops that bots can't win.</span></div>
-        <div><b>Sponsors</b><span>Giveaways and VIP meet-and-greets with public proof of a fair pick.</span></div>
-        <div><b>Students & fans</b><span>An equal chance, a guaranteed refund, and it works in Urdu with just an email.</span></div>
+        <div><b>University societies & GDG chapters</b><span>Workshops, concerts, dinners</span></div>
+        <div><b>Hackathons & conferences</b><span>Participant slots and swag</span></div>
+        <div><b>Concert & festival promoters</b><span>Big shows, no fakes</span></div>
+        <div><b>Brands & small businesses</b><span>Merch drops bots can't win</span></div>
+        <div><b>Sponsors</b><span>Giveaways with public proof</span></div>
+        <div><b>Students & fans</b><span>Equal chance, money back</span></div>
       </div>
     </div>
     <div class="card">
       <h3>Coming next</h3>
       <ul class="next">
-        <li><b>Pay with JazzCash or Easypaisa</b>: no crypto purchase needed</li>
-        <li><b>Results on WhatsApp</b>: no more missed emails</li>
-        <li><b>Student email check (.edu.pk)</b>: one entry per student</li>
-        <li><b>Offline gate mode</b>: keeps scanning when venue internet drops</li>
-        <li><b>Group entry</b>: enter with up to 3 friends and win together</li>
-        <li><b>Automatic refunds if an event is cancelled</b></li>
+        <li><b>JazzCash and Easypaisa</b></li>
+        <li><b>Results on WhatsApp</b></li>
+        <li><b>One entry per student email</b></li>
+        <li><b>Offline gate mode</b></li>
+        <li><b>Group entry</b></li>
+        <li><b>Auto-refund on cancellation</b></li>
       </ul>
     </div>
     <div class="card faq"><h3 data-ur="عام سوالات">Common questions</h3>
-      <details><summary>Do I need crypto to use this?</summary><p>No. Enter with your name and email and a ticket wallet is created for you. People who already have a wallet can use it instead.</p></details>
-      <details><summary>What does it cost?</summary><p>The ticket price is held as a deposit, plus a tiny network fee (about 0.001 AVAX). You see the full total before you enter. If you don't win, the deposit comes back in full.</p></details>
-      <details><summary>Does entering first give me a better chance?</summary><p>No. Everyone who enters during the window has the same chance, so there's no need to rush or refresh.</p></details>
-      <details><summary>How do I know the draw wasn't rigged?</summary><p>The organizer locks in a secret before sign-ups open and reveals it at the draw. Anyone can redo the draw on the Verify page and get the same winners.</p></details>
-      <details><summary>I won but can't go. What now?</summary><p>Return the ticket for a full refund. It goes straight to the next person on the waitlist. You can also resell it, but only up to the price cap.</p></details>
-      <details><summary>Someone is selling me a ticket on WhatsApp. Is it safe?</summary><p>Check the ticket number on the Attend page first, and read the scam warning signs. A screenshot is never a ticket.</p></details>
+      <details><summary>Do I need crypto to use this?</summary><p>No. Your name and email are enough.</p></details>
+      <details><summary>What does it cost?</summary><p>The ticket price as a refundable deposit, plus about 0.001 AVAX in fees.</p></details>
+      <details><summary>Does entering first give me a better chance?</summary><p>No. Everyone in the window has the same chance.</p></details>
+      <details><summary>How do I know the draw wasn't rigged?</summary><p>Re-run it on the Results page and you'll get the same winners.</p></details>
+      <details><summary>I won but can't go. What now?</summary><p>Return it for a full refund, or resell it up to the cap.</p></details>
+      <details><summary>Someone is selling me a ticket on WhatsApp. Is it safe?</summary><p>Check its number on My tickets first. A screenshot is never a ticket.</p></details>
     </div>
   </section>
 
@@ -398,6 +136,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
     <div class="card">
       <h2>Upcoming draws</h2>
       <p class="lead">Pick an event and enter its fair draw. Speed doesn't matter: everyone who enters before it closes has the same chance.</p>
+      <p class="demo-note" style="margin:-12px 0 20px">Sample events and organizers for the demo.</p>
       <div class="chips" id="catChips"></div>
       <div class="evgrid" id="evGrid"></div>
     </div>
@@ -407,17 +146,17 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
     <div id="attendBody"></div>
     <div class="card">
       <h3>Is this ticket real?</h3>
-      <p class="lead">Someone selling you a ticket on WhatsApp or Facebook? Check the ticket number before you pay.</p>
+      <p class="lead">Check the number before you pay anyone.</p>
       <div class="row"><input id="chkId" type="number" placeholder="Ticket #, e.g. 7" style="max-width:200px"><button id="chkBtn">Check ticket</button></div>
       <div id="chkOut" style="margin-top:10px"></div>
     </div>
     <div class="card scam">
       <h3>Scam warning signs</h3>
       <ul>
-        <li><b>A screenshot is not a ticket.</b> Real tickets live in the owner's wallet. Check the number above.</li>
-        <li>The seller moves you to <b>WhatsApp or Telegram</b> and wants payment first by bank transfer or Easypaisa.</li>
-        <li>They send their <b>ID card</b> "to prove they're real". Scammers do this all the time.</li>
-        <li>The price is <b>above the resale cap</b>. Ticket-a-Lot would refuse that transfer anyway.</li>
+        <li><b>A screenshot is not a ticket.</b></li>
+        <li>They want <b>payment first</b> on WhatsApp or Telegram.</li>
+        <li>They send an <b>ID card</b> "to prove they're real".</li>
+        <li>The price is <b>above the resale cap</b>. Ticket-Lot would refuse that transfer anyway.</li>
         <li>The event has no <b>Verified organizer</b> badge.</li>
         <li>Anyone asking for your <b>wallet recovery phrase</b>. Nobody legitimate ever needs it.</li>
       </ul>
@@ -427,28 +166,26 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
   <section id="t-wallet">
     <div class="card">
       <h2>Set up your wallet in 5 steps</h2>
-      <p class="lead">A wallet is your ticket holder: an app that keeps your tickets and deposits. Takes about 3 minutes. It's free, and this guide checks each step for you.</p>
+      <p class="lead">Your wallet holds your tickets. Free, about 3 minutes.</p>
       <div id="wSteps"></div>
       <div class="row"><button class="ghost" data-go="attend">Skip: practise without a wallet</button></div>
     </div>
     <div class="card">
-      <h3>Words you'll see, in plain English</h3>
+      <h3>Words you'll see</h3>
       <div class="gloss">
-        <div><b>Wallet</b><span>An app (Core) that holds your tickets and money. Like a JazzCash app for the blockchain.</span></div>
-        <div><b>Recovery phrase</b><span>12–24 secret words that restore your wallet. Write them on paper. <b>Never</b> type them into a website or share them.</span></div>
-        <div><b>AVAX</b><span>Avalanche's currency. On Fuji (the practice network) it's free test money from the faucet.</span></div>
-        <div><b>Fuji</b><span>Avalanche's practice network. Same technology, no real money.</span></div>
-        <div><b>Gas fee</b><span>A tiny fee paid to the network for each action. Entering a draw on Fuji costs about 0.001 test AVAX, which is free.</span></div>
-        <div><b>NFT ticket</b><span>A ticket that only exists once and can't be copied or photoshopped.</span></div>
-        <div><b>Approve / Sign</b><span>Your wallet asks "do you allow this?". Read the amount before you tap Confirm.</span></div>
-      </div>
+        <div><b>Wallet</b><span>The app that holds your tickets.</span></div>
+        <div><b>Recovery phrase</b><span>Secret words that restore it. <b>Never</b> share them.</span></div>
+        <div><b>AVAX</b><span>Avalanche's currency. Free on Fuji.</span></div>
+        <div><b>Fuji</b><span>The practice network. No real money.</span></div>
+        <div><b>Gas fee</b><span>A tiny fee per action, about 0.001 AVAX.</span></div>
+                      </div>
     </div>
   </section>
 
   <section id="t-gate">
     <div class="card">
       <h2>Gate check-in</h2>
-      <p class="lead">Scan the QR code or type the ticket number. Each ticket gets in once.</p>
+      <p class="lead">Scan or type the ticket number. Each one works once.</p>
       <div class="row"><input id="gateId" type="number" placeholder="Ticket #" style="max-width:220px;font-size:20px"><button id="gateBtn" class="big">Check in</button></div>
       <div id="gateOut" class="gateout">Waiting for the first ticket…</div>
       <div id="gateStats"></div>
@@ -471,7 +208,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
   <section id="t-create">
     <div class="card">
       <h2>What are you giving away?</h2>
-      <p class="lead">Describe it in plain words. The AI assistant sets the seats, price and rules for you.</p>
+      <p class="lead">One sentence is enough. Tiki fills in the rest.</p>
       <textarea id="agentInput" rows="2">"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, registration closes in 10 min</textarea>
       <div class="chips">
         <span class="muted" style="font-size:13px">Examples:</span>
@@ -485,7 +222,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
     </div>
     <div class="card" id="cardEditor" hidden>
       <h2>Make your event card</h2>
-      <p class="lead">This is what people see on the Events page. Changes show in the preview straight away.</p>
+      <p class="lead">How it looks on the Events page.</p>
       <div class="editor">
         <div class="eform">
           <label>Cover image (JPG or PNG)</label>
@@ -511,7 +248,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
   <section id="t-entries">
     <div class="card">
       <h2>Entries</h2>
-      <p class="lead">Each wallet can enter once and pays a refundable deposit. The AI marks suspicious entries; <b>you</b> make the final call by ticking or unticking.</p>
+      <p class="lead">The AI flags suspicious entries. <b>You</b> make the final call.</p>
       <div class="row">
         <button id="selfReg">Enter the draw myself</button>
         <input id="simN" type="number" value="60" style="width:80px" title="How many fake people to add">
@@ -519,13 +256,13 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
         <span class="sp" style="margin-left:auto"></span>
         <button id="drawBtn">Run the fair draw</button>
       </div>
-      <div class="legend" style="margin-top:10px"><span>Low risk</span><span>High risk (50+): excluded and refunded</span><span>= excluded from draw</span></div>
+      <div class="legend" style="margin-top:10px"><span>Red rows are excluded and refunded.</span></div>
       <div class="scroll"><table id="regTable"></table></div>
     </div>
     <div class="card"><h3>What's happened so far</h3><ul id="log"></ul></div>
   </section>
 
-  <section id="t-results"><div class="card"><h2>Draw results</h2><p class="lead">Winners got an NFT ticket. Everyone else is on the waitlist in random order and can take their deposit back.</p><div id="results"></div></div></section>
+  <section id="t-results"><div class="card"><h2>Draw results</h2><p class="lead">Winners got a ticket. Everyone else is waitlisted and can take their deposit back.</p><div id="results"></div></div></section>
 
   <section id="t-tickets"><div class="card"><h2>Tickets & entry gate</h2>
     <div class="confirmbar" id="confirmBar"></div>
@@ -534,7 +271,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 
   <section id="t-verify"><div class="card">
     <h2>Check that the draw was fair</h2>
-    <p class="lead">Before anyone signed up, the organizer locked in a secret number by publishing its fingerprint. After the draw the number is revealed, so anyone can redo the draw and get the same winners. The organizer can't cheat.</p>
+    <p class="lead">The organizer sealed a secret before sign-ups. Re-run the draw with it and you get the same winners.</p>
     <button id="verifyBtn" class="big">Check it now</button>
     <div id="verifyOut" style="margin-top:12px"></div>
     <details><summary>Advanced: the raw values</summary>
@@ -546,7 +283,7 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 
   <section id="t-chain"><div class="card">
     <h2>Go live on Avalanche Fuji</h2>
-    <p class="lead">Everything above is a practice run in your browser. Here the same steps happen on the real blockchain.</p>
+    <p class="lead">The same steps, on the real Avalanche Fuji blockchain.</p>
     <ol class="muted" style="max-height:none;margin-bottom:10px"><li>Install <a href="https://core.app" target="_blank">Core Wallet</a> and get free test AVAX from the <a href="https://build.avax.network/console/primary-network/faucet" target="_blank">faucet</a>.</li><li>Click <b>Connect Core Wallet</b>, then <b>Deploy</b> (one time only).</li><li>Create an event, register, then draw.</li></ol>
     <div id="chainInfo" class="muted">Not connected.</div>
     <div class="row"><button id="cDeploy">Deploy contract (one time)</button></div>
@@ -596,5 +333,8 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 <script src="live.js"></script>
 <script src="ui.js"></script>
 <script src="console.js"></script>
+<script src="home.js"></script>
+<script src="account.js"></script>
+<script src="gate.js"></script>
 </body>
 </html>

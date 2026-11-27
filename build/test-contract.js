@@ -8,12 +8,22 @@ const ok = (c, m) => { if (c) { pass++; console.log("  ok  ", m); } else { fail+
 const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m + " (should revert)"); } catch (e) { const msg = (e.shortMessage || "") + (e.message || "") + JSON.stringify(e.info || {}); ok(!why || msg.includes(why), `${m} -> reverts "${why}"`); } };
 
 (async () => {
-  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, wallet: { totalAccounts: 6, defaultBalance: 100 } }));
+  const chain = ganache.provider({ logging: { quiet: true }, wallet: { totalAccounts: 6, defaultBalance: 100 } });
+  const provider = new ethers.BrowserProvider(chain);
+  // ganache has no personal_sign, so gate codes are signed with the accounts' local keys
+  const keys = Object.entries(chain.getInitialAccounts()).map(([, v]) => new ethers.Wallet(v.secretKey));
+  const keyFor = async (s) => { const a = (await s.getAddress()).toLowerCase(); return keys.find((k) => k.address.toLowerCase() === a); };
+  const G = { gasLimit: 3_000_000 }; // ganache estimates gas without the fast-forwarded clock, so time-based sends skip estimation
+  // after a time jump, expected reverts are checked by simulation (staticCall reads the fast-forwarded clock correctly)
+  const revertsSim = async (fn, why, m) => { try { await fn(); ok(false, m + " (should revert)"); } catch (x) { const msg = (x.shortMessage || "") + (x.reason || "") + (x.message || ""); ok(msg.includes(why), `${m} -> reverts "${why}"`); } };
   const [org, a, b, c, d, e] = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => provider.getSigner(i)));
   const C = await new ethers.ContractFactory(art.abi, art.bytecode, org).deploy(); await C.waitForDeployment();
   const P = ethers.parseEther("0.1"), now = async () => (await provider.getBlock("latest")).timestamp;
   const seed = ethers.hexlify(ethers.randomBytes(32)), commit = ethers.keccak256(seed);
   const bal = async (s) => provider.getBalance(await s.getAddress());
+  const DAY = 86400, travel = async (secs) => { await provider.send("evm_increaseTime", [secs]); await provider.send("evm_mine", []); };
+  // the ticket holder's wallet signs a short-lived gate code (what the QR carries)
+  const gateCode = async (holder, tokenId, ttl = 120) => { const deadline = (await now()) + ttl; return { deadline, sig: await (await keyFor(holder)).signMessage(ethers.getBytes(await C.checkInDigest(tokenId, deadline))) }; };
 
   console.log("1. v1 fair draw still works");
   await (await C.createEvent("Talk", 2, P, 11000, (await now()) + 3600, commit)).wait();
@@ -55,12 +65,13 @@ const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m
   await reverts(C.connect(c).giftTicket(t3, await d.getAddress()), "gifts not allowed", "gift when gifts are off");
 
   console.log("6. cancel after withdrawing: organizer must pay back, everyone refunded");
-  await (await C.withdrawProceeds(3)).wait();
+  await travel(3600 + 7 * DAY + 60);   // v2 events unlock sales 7 days after entries close
+  await (await C.withdrawProceeds(3, G)).wait();
   await reverts(C.cancelEvent(3), "return withdrawn sales first", "cancel without paying back");
   await (await C.cancelEvent(3, { value: P })).wait();
   const cb = await bal(c); const r6 = await (await C.connect(c).claimRefund(3)).wait();
   ok((await bal(c)) - cb + r6.gasUsed * r6.gasPrice === P, "ticket holder refunded in full after cancel");
-  await reverts(C.checkIn(t3), "event cancelled", "cancelled ticket can't be checked in");
+  { const g = await gateCode(c, t3); await reverts(C.checkIn(t3, g.deadline, g.sig), "event cancelled", "cancelled ticket can't be checked in"); }
   await reverts(C.connect(c).claimRefund(3), "no refund", "no double refund");
 
   console.log("7. draw event cancelled before the draw");
@@ -70,6 +81,44 @@ const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m
   await (await C.cancelEvent(4)).wait();
   await reverts(C.draw(4, s2), "not a draw event", "no draw after cancel");
   await (await C.connect(e).claimRefund(4)).wait(); ok(await C.refunded(4, await e.getAddress()), "entrant refunded after cancel");
+
+  console.log("8. gap fix: organizer never draws, entrants get deposits back");
+  const s8 = ethers.hexlify(ethers.randomBytes(32));
+  await (await C.createEventV3("Ghost", 1, P, 11000, (await now()) + 3600, ethers.keccak256(s8), 0, 10000, false, (await now()) + 3600 + DAY)).wait();
+  const id8 = await C.eventCount();
+  await (await C.connect(a).register(id8, { value: P })).wait();
+  await reverts(C.connect(a).claimRefund(id8), "no refund", "no refund while the draw window is open");
+  await travel(3600 + 3 * DAY + 60);
+  const b8 = await bal(a); const r8 = await (await C.connect(a).claimRefund(id8, G)).wait();
+  ok((await bal(a)) - b8 + r8.gasUsed * r8.gasPrice === P, "deposit back in full after the draw window closes");
+  await revertsSim(() => C.draw.staticCall(id8, s8), "draw window closed", "late draw is blocked (no double spend)");
+
+  console.log("9. gap fix: sales stay locked until the event starts");
+  const s9 = ethers.hexlify(ethers.randomBytes(32)), start9 = (await now()) + 3600 + DAY;
+  await (await C.createEventV3("Gig", 1, P, 11000, (await now()) + 3600, ethers.keccak256(s9), 0, 10000, false, start9)).wait();
+  const id9 = await C.eventCount();
+  await (await C.connect(b).register(id9, { value: P })).wait();
+  await (await C.draw(id9, s9)).wait();
+  await reverts(C.withdrawProceeds(id9), "sales locked until the event starts", "no payout before the event");
+  await reverts(C.createEventV3("Bad", 1, P, 11000, (await now()) + 3600, ethers.ZeroHash, 0, 10000, false, (await now()) + 60), "bad start", "start time before entries close is refused");
+  await travel(3600 + DAY + 60);
+  await (await C.withdrawProceeds(id9, G)).wait(); ok((await C.events(id9)).proceeds === 0n, "payout works once the event starts");
+
+  console.log("10. gap fix: a copied QR (screenshot) can't get in");
+  const s10 = ethers.hexlify(ethers.randomBytes(32));
+  await (await C.createEventV3("Show", 1, P, 11000, (await now()) + 3600, ethers.keccak256(s10), 0, 10000, false, (await now()) + 3600 + DAY)).wait();
+  const id10 = await C.eventCount();
+  await (await C.connect(c).register(id10, { value: P })).wait();
+  await (await C.draw(id10, s10)).wait();
+  const t10 = (await C.nextTokenId()) - 1n;
+  const fake = await gateCode(d, t10);
+  await reverts(C.checkIn(t10, fake.deadline, fake.sig), "not signed by the ticket holder", "code signed by someone else");
+  const stale = await gateCode(c, t10, 60); await travel(120);
+  await revertsSim(() => C.checkIn.staticCall(t10, stale.deadline, stale.sig), "gate code expired", "expired code (old screenshot)");
+  const fresh = await gateCode(c, t10, 590); // ganache is slow on reverts, so give the test code the contract's max life (10 min)
+  await reverts(C.connect(e).checkIn(t10, fresh.deadline, fresh.sig), "not organizer", "only the organizer's scanner can check in");
+  await (await C.checkIn(t10, fresh.deadline, fresh.sig, G)).wait(); ok((await C.tickets(t10)).used, "fresh code from the holder gets in");
+  await revertsSim(() => C.checkIn.staticCall(t10, fresh.deadline, fresh.sig), "already used", "same code twice");
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -2,28 +2,31 @@
 // Loaded after app.js and auth.js.
 
 // ---------- Tiki: the talking ticket ----------
-const TIKI_SVG = `<svg viewBox="0 0 120 90" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#c81e3a"/></linearGradient></defs>
-  <path d="M10 8h100a6 6 0 0 1 6 6v18a12 12 0 0 0 0 26v18a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V58a12 12 0 0 0 0-26V14a6 6 0 0 1 6-6z" fill="url(#tg)"/>
-  <line x1="84" y1="12" x2="84" y2="78" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 4"/>
-  <g class="eyes"><ellipse cx="38" cy="38" rx="6" ry="7.5" fill="#fff"/><ellipse cx="60" cy="38" rx="6" ry="7.5" fill="#fff"/><circle class="pupil" cx="39" cy="39" r="3.2" fill="#1b1b24"/><circle class="pupil" cx="61" cy="39" r="3.2" fill="#1b1b24"/></g>
-  <path class="mouth" d="M38 54q11 10 22 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <circle cx="30" cy="52" r="4" fill="#ff9aa8" opacity=".7"/><circle cx="68" cy="52" r="4" fill="#ff9aa8" opacity=".7"/>
-  <text x="100" y="50" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" font-family="Inter,sans-serif" transform="rotate(90 100 46)">ADMIT 1</text></svg>`;
+const TIKI_SVG = `<svg viewBox="0 0 120 130" aria-hidden="true">
+  <g fill="none" stroke="#1f1a33" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M48 96v24h-10M72 96v24h10"/><path d="M14 64C2 62 0 48 6 40"/><path class="tiki-wave" d="M106 62c12-2 16-14 10-26m0 0l-4-8m4 8l6-6"/>
+  </g>
+  <path d="M22 12h76a12 12 0 0 1 12 12v22a10 10 0 0 0 0 20v20a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12V66a10 10 0 0 0 0-20V24a12 12 0 0 1 12-12z" fill="#6a4be0"/>
+  <path d="M90 18v74" stroke="#9d86ff" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>
+  <circle cx="30" cy="62" r="5" fill="#f5a9d6"/><circle cx="80" cy="62" r="5" fill="#f5a9d6"/>
+  <g class="eyes"><circle cx="44" cy="42" r="10" fill="#fff" stroke="#1f1a33" stroke-width="2.5"/><circle cx="66" cy="42" r="10" fill="#fff" stroke="#1f1a33" stroke-width="2.5"/>
+    <circle class="pupil" data-x="45" data-y="44" data-t="4" cx="45" cy="44" r="5.5" fill="#1f1a33"/><circle class="pupil" data-x="69" data-y="44" data-t="4" cx="69" cy="44" r="5.5" fill="#1f1a33"/></g>
+  <path class="mouth" d="M47 63q8 8 16 0" stroke="#1f1a33" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 const TIKI_TIPS = {
-  home: ["Hi, I'm Tiki! I make sure tickets go to real fans, not bots.", "Pick who you are above and I'll show you only what you need.", "Every draw here can be checked by anyone. No secret winners."],
-  why: ["Short version: fair draw, no fakes, capped resale, automatic refunds.", "That green dot means the contract is live on Avalanche right now."],
-  explore: ["Flip a card to see your chance of winning.", "Tap an organizer's logo to see all their events.", "Entering early doesn't help. Relax, it's a draw, not a race!"],
-  attend: ["Just your name and email. That's all I need.", "If you don't win, your deposit comes straight back.", "Won? Confirm you're coming so your seat stays yours."],
-  wallet: ["A wallet is just your ticket pocket. I'll walk you through it.", "Never type your recovery phrase into any website. Not even me!"],
-  create: ["Describe your event in one sentence and I'll set it up.", "Pick a category and I'll fill in smart defaults.", "Add a logo on your Dashboard so fans recognise you."],
-  entries: ["Red rows look like bots. Untick anyone you know is real.", "When you're happy, run the fair draw."],
-  results: ["Winners got a ticket; everyone else is on the waitlist in random order."],
-  tickets: ["Release unconfirmed tickets and I'll pass them to the waitlist."],
-  gate: ["Type the ticket number and press Enter. Green = in, red = stop.", "Each ticket works once. Screenshots won't fool me!"],
-  verify: ["Press 'Check it now'. Two green ticks = the draw was fair."],
-  dash: ["Your organizer page, numbers, team and money are all here.", "Upload a logo so your events stand out."],
-  chain: ["This is the real Avalanche Fuji contract. Every action is public."],
-  login: ["Sign in with email, then link your wallet. One account, both linked."],
+  home: ["Hi, I'm Tiki! Tickets go to fans, not bots.", "Anyone can check every draw."],
+  why: ["Fair draw, no fakes, capped resale, refunds."],
+  explore: ["Flip a card to see your odds.", "No need to rush. It's a draw, not a race."],
+  attend: ["Name and email. That's all.", "Don't win? Your deposit comes back."],
+  wallet: ["Never share your recovery phrase. Not even with me!"],
+  create: ["One sentence and I'll set it up."],
+  entries: ["Red rows look like bots. Untick anyone real."],
+  results: ["Winners got tickets. The rest are waitlisted."],
+  tickets: ["Release unconfirmed tickets to the waitlist."],
+  gate: ["Green means in. Red means stop."],
+  verify: ["Two green ticks = fair draw."],
+  dash: ["Add a logo so fans spot your events."],
+  chain: ["This is the real Fuji contract. Everything's public."],
+  login: ["Sign in with email, then link your wallet."],
 };
 let tikiI = 0;
 function tikiSay(text, mood) {
@@ -32,18 +35,20 @@ function tikiSay(text, mood) {
   t.classList.remove("talk"); void t.offsetWidth; t.classList.add("talk"); t.dataset.mood = mood || "";
 }
 function tikiForPage(id) { const tips = TIKI_TIPS[id] || TIKI_TIPS.home; tikiI = 0; tikiSay(tips[0]); }
-document.body.insertAdjacentHTML("beforeend", `<div id="tiki" class="tiki" title="Tiki: click for another tip"><div class="tiki-bubble" id="tikiBubble" hidden></div><div class="tiki-body">${TIKI_SVG}</div><button class="tiki-x" id="tikiX" title="Hide Tiki">×</button></div>
+document.body.insertAdjacentHTML("beforeend", `<div id="tiki" class="tiki" title="Tiki: click for another tip"><div class="tiki-bubble" id="tikiBubble" hidden></div><div class="tiki-body">${TIKI_SVG}</div><button class="tiki-x" id="tikiX" title="Hide Tiki" aria-label="Hide Tiki"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <button id="tikiBack" class="tiki-back" hidden title="Bring Tiki back">${TIKI_SVG}</button>`);
 document.querySelector("#tiki .tiki-body").onclick = () => { const tips = TIKI_TIPS[curTab] || TIKI_TIPS.home; tikiI = (tikiI + 1) % tips.length; tikiSay(tips[tikiI]); };
 const tikiOff = (off) => { document.getElementById("tiki").hidden = off; document.getElementById("tikiBack").hidden = !off; try { localStorage.setItem("ticketalot_tiki_off", off ? "1" : ""); } catch {} };
 document.getElementById("tikiX").onclick = () => tikiOff(true);
 document.getElementById("tikiBack").onclick = () => { tikiOff(false); tikiForPage(curTab); };
 try { if (localStorage.getItem("ticketalot_tiki_off") === "1") tikiOff(true); } catch {}
-// eyes follow the pointer
+// eyes follow the pointer (every Tiki on the page, floating or on the home stage)
 document.addEventListener("pointermove", (e) => {
-  document.querySelectorAll("#tiki .pupil").forEach((p, i) => {
-    const r = p.ownerSVGElement.getBoundingClientRect(), cx = r.left + r.width * (i ? 0.51 : 0.32), cy = r.top + r.height * 0.43;
-    const a = Math.atan2(e.clientY - cy, e.clientX - cx); p.setAttribute("cx", (i ? 60 : 38) + Math.cos(a) * 2.2); p.setAttribute("cy", 38 + Math.sin(a) * 2.6);
+  document.querySelectorAll(".pupil").forEach((p) => {
+    const svg = p.ownerSVGElement, r = svg.getBoundingClientRect(); if (!r.width) return;
+    const vb = svg.viewBox.baseVal, k = r.width / vb.width, bx = +p.dataset.x, by = +p.dataset.y, t = +p.dataset.t;
+    const a = Math.atan2(e.clientY - (r.top + by * k), e.clientX - (r.left + bx * k));
+    p.setAttribute("cx", bx + Math.cos(a) * t); p.setAttribute("cy", by + Math.sin(a) * t);
   });
 });
 // Tiki reacts to app events
@@ -89,7 +94,7 @@ function obRender() {
     document.getElementById("obNoWallet").onclick = () => { OB.step = 2; obRender(); };
   } else if (OB.step === 2) {
     const me = getMe();
-    body.innerHTML = `<h2>Your account</h2><p class="muted">Any email works, including Gmail. We link it to ${OB.wallet ? "your wallet" : "your account"}. New here? We create the account for you.</p>
+    body.innerHTML = `<h2>Your account</h2><p class="muted">Any email works. We link it to ${OB.wallet ? "your wallet" : "your account"}.</p>
       <div class="enter"><div><label>Name</label><input type="text" id="obName" value="${(me.name || "").replace(/"/g, "&quot;")}" placeholder="Hira Khan"></div>
       <div><label>Email</label><input type="text" id="obEmail" inputmode="email" value="${(me.email || "").replace(/"/g, "&quot;")}" placeholder="you@gmail.com"></div>
       <div><label>Password (6+ characters)</label><input type="password" id="obPass" autocomplete="new-password"></div></div>
@@ -131,7 +136,7 @@ async function obConnect() {
   if (!window.ethereum) { obFinish(); showTab("wallet"); return toast("Let's set up a wallet first. Tiki will guide you."); }
   try {
     const [addr] = await window.ethereum.request({ method: "eth_requestAccounts" });
-    const msg = `Link this wallet to my Ticket-a-Lot account\nWallet: ${addr}\nTime: ${new Date().toISOString()}`;
+    const msg = `Link this wallet to my Ticket-Lot account\nWallet: ${addr}\nTime: ${new Date().toISOString()}`;
     const sig = await window.ethereum.request({ method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), addr] });
     if (ethers.verifyMessage(msg, sig).toLowerCase() !== addr.toLowerCase()) return toast("Signature didn't match the wallet", true);
     OB.wallet = addr.toLowerCase(); OB.sig = sig; toast("Wallet verified"); obRender();
@@ -164,8 +169,8 @@ const ORG_KEY = "ticketalot_org";
 const getOrg = () => { try { return JSON.parse(localStorage.getItem(ORG_KEY) || "null"); } catch { return null; } };
 const initialsLogo = (name, color) => { const c = document.createElement("canvas"); c.width = c.height = 160; const x = c.getContext("2d"); x.fillStyle = color; x.beginPath(); x.arc(80, 80, 80, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "800 64px Inter,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(), 80, 84); return c.toDataURL(); };
 const SAMPLE_ORGS = {
-  "GIKI Avalanche Tech Talk": { name: "GDGoC GIKI", bio: "Google Developer Group on Campus at GIK Institute.", color: "#e84142" },
-  "Solidity Workshop": { name: "GDGoC GIKI", bio: "Google Developer Group on Campus at GIK Institute.", color: "#e84142" },
+  "GIKI Avalanche Tech Talk": { name: "GDGoC GIKI", bio: "Google Developer Group on Campus at GIK Institute.", color: "#6a4be0" },
+  "Solidity Workshop": { name: "GDGoC GIKI", bio: "Google Developer Group on Campus at GIK Institute.", color: "#6a4be0" },
   "BASECAMP Hoodie Drop": { name: "BASECAMP Merch", bio: "Official merch for BASECAMP 2026.", color: "#7c3aed" },
   "Campus Music Night": { name: "GIKI Music Society", bio: "Live music on campus, every month.", color: "#d97706" },
   "Meet the Speakers": { name: "Avalanche Team1", bio: "Avalanche's builder community in Pakistan.", color: "#0d9488" },
@@ -181,7 +186,7 @@ renderExplore = function () {
   if (orgFilter) { EVENTS.length = 0; EVENTS.push(...saved); document.querySelectorAll("#evGrid [data-ev]").forEach((b) => { const ev = saved.filter((e) => e.org?.name === orgFilter)[+b.dataset.ev]; b.onclick = () => openEvent(ev); }); }
   // organizers strip + organizer header
   const orgs = [...new Map(EVENTS.filter((e) => e.org).map((e) => [e.org.name, e.org])).values()];
-  const strip = `<div class="orgstrip"><span class="muted">Organizers</span>${orgs.map((o) => `<button class="orgchip ${orgFilter === o.name ? "on" : ""}" data-org="${esc2(o.name)}"><img src="${o.logo}" alt=""> ${esc2(o.name)}</button>`).join("")}${orgFilter ? `<button class="chip" data-org="">All organizers</button>` : ""}</div>`;
+  const strip = `<div class="orgstrip"><span class="flabel">Organizers</span>${orgs.map((o) => `<button class="orgchip ${orgFilter === o.name ? "on" : ""}" data-org="${esc2(o.name)}"><img src="${o.logo}" alt=""> ${esc2(o.name)}</button>`).join("")}${orgFilter ? `<button class="chip" data-org="">All organizers</button>` : ""}</div>`;
   const o = orgs.find((x) => x.name === orgFilter);
   const head = o ? `<div class="orghead"><img src="${o.logo}" alt=""><div><h3>${esc2(o.name)}</h3><p class="muted">${esc2(o.bio || "")}</p><span class="badge">Verified organizer · ${EVENTS.filter((e) => e.org?.name === o.name).length} events</span></div></div>` : "";
   document.getElementById("catChips").insertAdjacentHTML("beforebegin", strip + head);
@@ -209,7 +214,7 @@ function renderOrgCard() {
   };
   document.getElementById("ogSave").onclick = () => {
     const name = document.getElementById("ogName").value.trim(); if (!name) return toast("Add your organizer name", true);
-    const cur = getOrg() || {}; const org = { name, bio: document.getElementById("ogBio").value.trim(), logo: cur.logo || initialsLogo(name, "#e84142") };
+    const cur = getOrg() || {}; const org = { name, bio: document.getElementById("ogBio").value.trim(), logo: cur.logo || initialsLogo(name, "#6a4be0") };
     try { localStorage.setItem(ORG_KEY, JSON.stringify(org)); } catch { return toast("Logo too large to save", true); }
     EVENTS.forEach((e) => { if (e.mine) e.org = org; }); renderOrgCard(); toast("Organizer page saved");
   };
@@ -308,7 +313,7 @@ function recordRefund(pct) {
   toast(pct === 0 ? "This event doesn't allow refunds" : `Refund of ${amt} AVAX processed`, pct === 0); renderAttend();
 }
 document.body.insertAdjacentHTML("beforeend", `<div id="xfer" hidden><div class="obox" style="max-width:480px"><h2>Transfer your ticket</h2>
-  <p class="muted">Send it to a friend. It goes through Ticket-a-Lot, so the price can't go over the resale cap and the old QR code stops working.</p>
+  <p class="muted">Send it to a friend. It goes through Ticket-Lot, so the price can't go over the resale cap and the old QR code stops working.</p>
   <label>Friend's email or wallet address</label><input type="text" id="xTo" placeholder="friend@giki.edu.pk or 0x…">
   <label>Price</label><select id="xPrice"><option value="0">Gift (free)</option><option value="face">Face value</option><option value="cap">Maximum allowed (resale cap)</option></select>
   <div class="okbox" id="xNote"></div>
@@ -349,5 +354,5 @@ $("#cancelAll").onclick = () => {
   S.refundLog = [`Event cancelled by the organizer: your full ${S.ev.price} AVAX deposit was returned automatically.`];
   log(`Event cancelled: ${n} tickets burned, ${S.entrants.length} deposits refunded in full`); render(); toast(`Event cancelled and ${S.entrants.length} people refunded`);
 };
-TIKI_TIPS.create.push("Choose fair draw for hot events, or entrance tickets for normal ones.");
-TIKI_TIPS.attend.push("Can't go? Transfer the ticket to a friend or return it for a refund.");
+TIKI_TIPS.create.push("Hot event? Use a fair draw.");
+TIKI_TIPS.attend.push("Can't go? Transfer or return it.");
