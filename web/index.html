@@ -49,6 +49,12 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.modes{display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:#0f0f15;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 12px}
+.modes .mode{background:transparent;color:var(--mut);border-radius:999px;padding:6px 12px;font-size:13px}
+.modes .mode.on{background:var(--red);color:#fff}
+.topnav button.hidden-by-mode{display:none}
+.typetip{background:#121a2a;border:1px solid #23406e;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}.typetip:empty{display:none}.typetip b{color:var(--txt)}
+.modebanner{background:#0f0f15;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px;color:var(--mut)}.modebanner b{color:var(--txt)}
 .flip{perspective:1100px;cursor:pointer;min-height:380px}
 .flip-in{position:relative;width:100%;height:100%;min-height:380px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
 .flip.flipped .flip-in{transform:rotateY(180deg)}
@@ -139,6 +145,13 @@ html[lang=ur] .pcard{text-align:right}
 <header>
   <div><div class="logo">Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
   <span class="sp"></span>
+  <div class="modes" role="group" aria-label="I'm here as">
+    <span class="muted">I'm:</span>
+    <button class="mode" data-mode="attendee">Attending</button>
+    <button class="mode" data-mode="organizer">Organizing</button>
+    <button class="mode" data-mode="volunteer">At the gate</button>
+    <button class="mode" data-mode="all">Show all</button>
+  </div>
   <div class="topnav">
     <button class="ghost" data-go="home" data-ur="ہوم">Home</button>
     <button class="ghost" data-go="explore">Events</button>
@@ -174,10 +187,10 @@ html[lang=ur] .pcard{text-align:right}
       <h1 data-urhtml="ہر بار <span>منصفانہ داخلہ</span>">Get in fairly. <span>Every time.</span></h1>
       <p data-ur="ٹکٹ-اے-لاٹ 'جو پہلے آئے وہ پائے' کی جگہ ایسی منصفانہ قرعہ اندازی لاتا ہے جسے کوئی بھی جانچ سکتا ہے۔ نہ بوٹس، نہ جعلی ٹکٹ، نہ بلیک میں مہنگے ٹکٹ، اور اگر آپ نہ جیتیں تو پوری رقم واپس۔">Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
       <div class="persona">
-        <button class="pcard" data-go="attend"><b data-ur="مجھے ٹکٹ چاہیے">I want a ticket</b><small data-ur="قرعہ اندازی میں حصہ لیں، اپنا نتیجہ دیکھیں، چیک کریں کہ ٹکٹ اصلی ہے">Enter a draw, track your status, check if a ticket is real</small></button>
+        <button class="pcard" data-go="attend" data-setmode="attendee"><b data-ur="مجھے ٹکٹ چاہیے">I want a ticket</b><small data-ur="قرعہ اندازی میں حصہ لیں، اپنا نتیجہ دیکھیں، چیک کریں کہ ٹکٹ اصلی ہے">Enter a draw, track your status, check if a ticket is real</small></button>
         <button class="pcard" data-go="wallet"><b data-ur="کرپٹو میں نئے ہیں؟">New to crypto?</b><small data-ur="قدم بہ قدم رہنمائی کے ساتھ 3 منٹ میں والیٹ بنائیں">Set up a wallet in 3 minutes with a step-by-step guide</small></button>
-        <button class="pcard" data-go="create"><b data-ur="میں ایونٹ کروا رہا ہوں">I'm organizing</b><small data-ur="ایک جملے میں سیٹیں طے کریں، بوٹس روکیں، قرعہ اندازی کریں">Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
-        <button class="pcard" data-go="gate"><b data-ur="میں گیٹ پر ہوں">I'm at the gate</b><small data-ur="ٹکٹ اسکین کریں اور صاف ہاں یا نہیں دیکھیں">Scan tickets with a clear yes or no, see how many are inside</small></button>
+        <button class="pcard" data-go="create" data-setmode="organizer"><b data-ur="میں ایونٹ کروا رہا ہوں">I'm organizing</b><small data-ur="ایک جملے میں سیٹیں طے کریں، بوٹس روکیں، قرعہ اندازی کریں">Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
+        <button class="pcard" data-go="gate" data-setmode="volunteer"><b data-ur="میں گیٹ پر ہوں">I'm at the gate</b><small data-ur="ٹکٹ اسکین کریں اور صاف ہاں یا نہیں دیکھیں">Scan tickets with a clear yes or no, see how many are inside</small></button>
         <button class="pcard" data-go="verify"><b data-ur="مجھے ثبوت چاہیے">I want proof</b><small data-ur="خود دیکھیں کہ قرعہ اندازی میں دھاندلی نہیں ہوئی">Check for yourself that the draw wasn't rigged</small></button>
       </div>
     </div>
@@ -317,6 +330,7 @@ html[lang=ur] .pcard{text-align:right}
           <label>Card colour</label><div class="swatches" id="eColors"></div>
           <label>Short tagline</label><input type="text" id="eTag" maxlength="80" placeholder="e.g. Hands-on intro to building on Avalanche">
           <div class="enter" style="max-width:none"><div><label>Date & time</label><input type="text" id="eDate" placeholder="Sat 28 Nov, 6:00 PM"></div><div><label>Venue</label><input type="text" id="eVenue" placeholder="GIKI Auditorium"></div></div>
+          <div class="typetip" id="eTypeTip"></div>
           <label>Category</label><select id="eCat"><option>Event tickets</option><option>Workshop seats</option><option>Product drop</option><option>VIP experience</option><option>Sponsor giveaway</option></select>
           <label>Who can enter</label>
           <select id="eWho"><option value="all">Anyone with an email</option><option value="domain">Only emails from these domains</option></select>

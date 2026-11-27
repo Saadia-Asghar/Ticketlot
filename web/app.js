@@ -726,5 +726,67 @@ const tilt = (sel) => document.addEventListener("pointermove", (e) => {
 });
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tilt(".pcard, .who > div");
 
+// ================= ROLE MODES: each type of user sees only their own short path =================
+const MODE_FLOW = {
+  attendee:  ["home", "explore", "attend", "verify"],
+  organizer: ["home", "create", "entries", "results", "tickets", "dash", "chain"],
+  volunteer: ["gate"],
+};
+const MODE_NAV = {
+  attendee:  ["home", "explore", "attend", "wallet", "verify"],
+  organizer: ["home", "dash", "create", "gate", "verify", "chain"],
+  volunteer: ["gate"],
+};
+const MODE_INTRO = {
+  attendee: "<b>Attending:</b> pick an event, enter with your email, then check your result. That's it.",
+  organizer: "<b>Organizing:</b> describe the event, collect entries, run the draw, check people in.",
+  volunteer: "<b>At the gate:</b> type or scan the ticket number and press Enter. Green = let in, red = stop.",
+};
+const FLOW_LABEL = Object.fromEntries(FLOW.map((f) => [f[0], f])); FLOW_LABEL.dash = ["dash", "Dashboard", "Numbers, team and money"];
+let MODE = "all"; try { MODE = localStorage.getItem("ticketalot_mode") || "all"; } catch {}
+function setMode(m) {
+  MODE = m; try { localStorage.setItem("ticketalot_mode", m); } catch {}
+  document.querySelectorAll(".modes .mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+  const allow = MODE_NAV[m];
+  document.querySelectorAll(".topnav [data-go]").forEach((b) => b.classList.toggle("hidden-by-mode", !!allow && !allow.includes(b.dataset.go)));
+  renderFlow(curTab);
+}
+document.querySelectorAll(".modes .mode").forEach((b) => (b.onclick = () => { setMode(b.dataset.mode); const f = MODE_FLOW[b.dataset.mode]; if (f && !f.includes(curTab)) showTab(f.length > 1 ? f[1] : f[0]); }));
+document.querySelectorAll("[data-setmode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.setmode)));
+const _flowAll = renderFlow;
+renderFlow = function (id) {
+  const list = MODE_FLOW[MODE];
+  if (!list || !list.includes(id)) { _flowAll(id); }
+  else {
+    const i = list.indexOf(id), p = list[i - 1], n = list[i + 1], L = (k) => (FLOW_LABEL[k] || [k, k, ""]);
+    $("#flowNav").innerHTML = (p ? `<button class="ghost" data-flow="${p}"><small>Back</small>${L(p)[1]}</button>` : "") +
+      (n ? `<button class="nx" data-flow="${n}"><small>Next: step ${i + 2} of ${list.length}</small>${L(n)[1]}</button>` : `<button class="nx" data-flow="${list[0]}"><small>Finished</small>Back to start</button>`);
+    document.querySelectorAll("[data-flow]").forEach((b) => (b.onclick = () => showTab(b.dataset.flow)));
+    document.querySelectorAll(".flowpos").forEach((e) => e.remove());
+    $("#t-" + id)?.insertAdjacentHTML("afterbegin", `<div class="flowpos">Step ${i + 1} of ${list.length} · ${L(id)[2]}</div>`);
+  }
+  document.querySelectorAll(".modebanner").forEach((e) => e.remove());
+  if (MODE_INTRO[MODE] && id !== "home") $("#t-" + id)?.insertAdjacentHTML("afterbegin", `<div class="modebanner">${MODE_INTRO[MODE]}</div>`);
+};
+
+// ================= EVENT-TYPE PRESETS: sensible defaults per kind of drop =================
+const TYPE_PRESETS = {
+  "Event tickets":   { tip: "<b>Event tickets:</b> resale capped at 110%, winners confirm they're coming, QR check-in at the gate.", set: { maxResalePct: 110, needConfirm: true } },
+  "Workshop seats":  { tip: "<b>Workshop seats:</b> small groups, no resale, confirm attendance so empty seats go to the waitlist. Tip: limit entry to your university's email domain.", set: { maxResalePct: 100, needConfirm: true, who: "domain" } },
+  "Product drop":    { tip: "<b>Product drop:</b> winners buy the item, no attendance to confirm. Resale capped at 120%. Use the Gate page as the pickup counter.", set: { maxResalePct: 120, needConfirm: false } },
+  "VIP experience":  { tip: "<b>VIP experience:</b> very few spots, no resale, winners must confirm.", set: { maxResalePct: 100, needConfirm: true } },
+  "Sponsor giveaway":{ tip: "<b>Sponsor giveaway:</b> free entry, no resale, winners confirm to claim. Share the proof link so everyone sees the pick was fair.", set: { price: 0, maxResalePct: 100, needConfirm: true } },
+};
+function showTypeTip() { const p = TYPE_PRESETS[S.ev?.kind]; $("#eTypeTip").innerHTML = p ? p.tip : ""; }
+$("#eCat").addEventListener("change", () => {
+  const p = TYPE_PRESETS[S.ev.kind]; if (!p) return;
+  Object.assign(S.ev, p.set);
+  if (p.set.who === "domain" && !(S.ev.domains || []).length) S.ev.domains = ["giki.edu.pk"];
+  renderEditor(); render(); toast(`Defaults for ${S.ev.kind} applied. You can still change them.`);
+});
+const _rE2 = renderEditor;
+renderEditor = function () { _rE2(); showTypeTip(); };
+setMode(MODE);
+
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();
