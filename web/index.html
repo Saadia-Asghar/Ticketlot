@@ -49,6 +49,13 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.livebox{background:linear-gradient(135deg,#0f2a1c,#15151d);border:1px solid #1e6b3d;border-radius:12px;padding:12px 14px;margin:12px 0}.lvtickets div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
+.chip.on{border-color:var(--red);background:#2a1216}
+.taste{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.featured h3{margin:14px 0 8px}.frow{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.fcard{flex:0 0 260px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;color:var(--txt);text-align:left;font-weight:400}.fcard:hover{border-color:var(--c)}
+.fcover{height:110px;position:relative}.fcover .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}.fcover .st{position:absolute;top:8px;right:8px;background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.fbody{padding:10px 12px;display:flex;flex-direction:column;gap:2px}.fbody span{color:var(--mut);font-size:12px}
 /* Tiki the talking ticket */
 .tiki{position:fixed;left:16px;bottom:16px;z-index:25;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
 .tiki-body{width:96px;cursor:pointer;pointer-events:auto;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
@@ -513,5 +520,6 @@ html[lang=ur] .pcard{text-align:right}
 <script src="app.js"></script>
 <script src="auth.js"></script>
 <script src="extras.js"></script>
+<script src="live.js"></script>
 </body>
 </html>
