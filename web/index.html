@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FairDrop</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b10;--panel:#15151d;--line:#262633;--txt:#ececf1;--mut:#8b8b9c;--red:#e84142;--ok:#2ecc71}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px}.logo b{color:var(--red)}.tag{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+button{background:var(--red);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:600 14px Inter;cursor:pointer}
+button:hover{filter:brightness(1.1)}button.ghost,nav button{background:transparent;border:1px solid var(--line);color:var(--txt)}
+nav button.on{background:var(--panel);border-color:var(--red)}
+main{max-width:1150px;margin:0 auto;padding:24px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.hl{border-color:var(--red)}h2{margin:0 0 8px}h3{margin:0 0 8px;font-size:16px}
+textarea,input[type=text],input[type=number]{width:100%;background:#0f0f15;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px;font:14px Inter}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px;word-break:break-all}.muted{color:var(--mut)}.warn{color:#f5b041}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}.stat div{font-size:22px;font-weight:800}.stat small{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width:180px}
+.risk{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;background:hsl(calc(120 - var(--r)*1.2),60%,30%)}
+.scroll{max-height:460px;overflow:auto}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}ol{margin:0;padding-left:22px;max-height:380px;overflow:auto}
+.promoted{color:var(--ok)}
+.tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.ticket{display:flex;gap:12px;background:linear-gradient(135deg,#1c1c27,#15151d);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:12px}
+.ticket.mine{border-left-color:#f5b041}.ticket.used{opacity:.55;border-left-color:var(--ok)}.ticket button{padding:5px 9px;font-size:12px}
+.qr{background:#fff;padding:4px;border-radius:6px;height:fit-content}
+#log{list-style:none;padding:0;margin:0;font-size:13px;max-height:220px;overflow:auto}#log li{padding:4px 0;border-bottom:1px dashed var(--line)}#log span{color:var(--mut)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw}
+#toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
+a{color:#ff7a7b}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="logo">Fair<b>Drop</b> 🔺</div><div class="tag">Fair, verifiable allocation on Avalanche</div></div>
+  <nav>
+    <button data-tab="org">🤖 Organizer</button><button data-tab="results">🎲 Results</button>
+    <button data-tab="tickets">🎟 Tickets & Gate</button><button data-tab="verify">🔍 Verify</button><button data-tab="chain">⛓ Fuji</button>
+  </nav>
+  <button id="connect">Connect Core Wallet</button>
+</header>
+<main>
+  <div id="stats" class="stats"></div>
+
+  <section id="t-org">
+    <div class="card">
+      <h2>Tell the agent what you're allocating</h2>
+      <textarea id="agentInput" rows="2">"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, registration closes in 10 min</textarea>
+      <div class="row"><button id="agentGo">Configure with AI agent</button><span class="muted">Try: "Hoodie drop, 50 items, 0.5 avax, resale 100%"</span></div>
+      <div id="agentOut"></div>
+    </div>
+    <div class="card">
+      <h3>Registrations: the agent scores risk, the organizer decides</h3>
+      <div class="row"><input id="simN" type="number" value="60" style="width:90px"><button id="simReg" class="ghost">Simulate registrants (incl. bots)</button>
+        <button id="selfReg" class="ghost">Register myself</button><button id="drawBtn">🎲 Reveal seed & draw</button></div>
+      <div class="scroll"><table id="regTable"></table></div>
+    </div>
+    <div class="card"><h3>Activity log</h3><ul id="log"></ul></div>
+  </section>
+
+  <section id="t-results"><div class="card"><h2>Draw results</h2><div id="results"></div></div></section>
+
+  <section id="t-tickets"><div class="card"><h2>NFT tickets</h2><p class="muted">Each ticket can't be transferred freely. Resale goes through the capped market only, and the QR works once at the gate.</p><div id="tickets" class="tickets"></div></div></section>
+
+  <section id="t-verify"><div class="card">
+    <h2>Public verification</h2><p class="muted">Anyone can recompute the draw. No trust in the organizer needed.</p>
+    <label>Revealed seed</label><input type="text" id="vSeed" class="mono">
+    <label>block.prevrandao</label><input type="text" id="vRandao" class="mono">
+    <label>Published commitment</label><input type="text" id="vCommit" class="mono">
+    <div class="row"><button id="verifyBtn">Verify fairness</button></div><div id="verifyOut"></div>
+  </div></section>
+
+  <section id="t-chain"><div class="card">
+    <h2>Live on Avalanche Fuji</h2><div id="chainInfo" class="muted">Connect Core Wallet to use the deployed contract.</div>
+    <div class="row"><label>Event ID</label><input id="cId" type="number" value="1" style="width:90px"></div>
+    <label>Seed (generated at creation, needed for the draw)</label><input type="text" id="cSeed" class="mono">
+    <div class="row"><button id="cCreate">Create event (uses agent text)</button><button id="cReg" class="ghost">Register</button>
+      <button id="cDraw" class="ghost">Draw</button><button id="cRefund" class="ghost">Claim refund</button><button id="cView" class="ghost">Read & verify</button></div>
+    <div id="chainView" style="margin-top:10px"></div><ul id="chainLog"></ul>
+  </div></section>
+</main>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

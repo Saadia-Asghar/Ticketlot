@@ -1,0 +1,271 @@
+// ================= CONFIG =================
+// After deploying contracts/FairDrop.sol on Fuji via Remix, paste the address here.
+const CONTRACT_ADDRESS = "";
+const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
+  rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
+const ABI = [
+  "function createEvent(string name,uint32 capacity,uint96 price,uint16 maxResaleBps,uint64 regDeadline,bytes32 seedCommit) returns (uint256)",
+  "function register(uint256 id) payable",
+  "function flag(uint256 id,address user,string reason)",
+  "function draw(uint256 id,bytes32 seed)",
+  "function claimRefund(uint256 id)",
+  "function checkIn(uint256 tokenId)",
+  "function listForResale(uint256 tokenId,uint256 price)",
+  "function eventCount() view returns (uint256)",
+  "function events(uint256) view returns (address organizer,string name,uint32 capacity,uint96 price,uint16 maxResaleBps,uint64 regDeadline,bytes32 seedCommit,bytes32 seed,bytes32 randomness,uint8 phase,uint32 issued,uint32 waitlistCursor,uint256 proceeds)",
+  "function getEntrants(uint256 id) view returns (address[])",
+  "function getOrder(uint256 id) view returns (address[])",
+];
+
+const { ethers } = window;
+const $ = (s) => document.querySelector(s);
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const toast = (msg, bad) => { const t = $("#toast"); t.textContent = msg; t.className = "show" + (bad ? " bad" : ""); clearTimeout(t._h); t._h = setTimeout(() => (t.className = ""), 3200); };
+const log = (msg) => { const li = document.createElement("li"); li.innerHTML = `<span>${new Date().toLocaleTimeString()}</span> ${msg}`; $("#log").prepend(li); };
+
+// ================= STATE (demo mode) =================
+const S = { ev: null, entrants: [], drawn: null, tickets: [], me: null };
+
+// ================= AI AGENT =================
+// Rule-based agent (works offline at the venue). Swap parseIntent()/scoreRisk() for an LLM call when you have a key.
+function parseIntent(text) {
+  const t = text.toLowerCase();
+  const num = (re, d) => { const m = t.match(re); return m ? parseFloat(m[1]) : d; };
+  const kind = /workshop|seat/.test(t) ? "Workshop seats" : /merch|drop|sneaker|hoodie/.test(t) ? "Product drop" : /vip|meet/.test(t) ? "VIP experience" : /giveaway|sponsor/.test(t) ? "Sponsor giveaway" : "Event tickets";
+  const nameM = text.match(/["“](.+?)["”]/) || text.match(/^([^,.]+)/);
+  return {
+    name: (nameM ? nameM[1] : "FairDrop Event").trim().slice(0, 60),
+    kind,
+    capacity: Math.max(1, Math.round(num(/(\d+)\s*(?:seats|tickets|spots|slots|items|units|winners|places)/, 20))),
+    price: num(/([\d.]+)\s*avax/, 0.1),
+    maxResalePct: Math.max(100, num(/resale[^\d]*(\d+)\s*%/, num(/(\d+)\s*%\s*(?:max|cap)/, 110))),
+    minutes: num(/(\d+)\s*(?:min|minute)/, num(/(\d+)\s*h(?:our)?s?/, 0) * 60 || 10),
+  };
+}
+
+function scoreRisk(list) {
+  const norm = (m) => m.replace(/\+.*@/, "@");
+  const emailCount = {}, fundCount = {};
+  list.forEach((e) => { emailCount[norm(e.email)] = (emailCount[norm(e.email)] || 0) + 1; fundCount[e.fundedFrom] = (fundCount[e.fundedFrom] || 0) + 1; });
+  const sorted = [...list].sort((a, b) => a.ts - b.ts);
+  list.forEach((e) => {
+    if (e.manual) return; // organizer decision wins over agent
+    const r = []; let s = 0;
+    if (/mailinator|tempmail|10minute|guerrilla/.test(e.email)) { s += 35; r.push("disposable email"); }
+    if (emailCount[norm(e.email)] > 1) { s += 30; r.push("email alias reused"); }
+    if (e.walletAgeDays < 2) { s += 20; r.push("wallet < 2 days old"); }
+    if (fundCount[e.fundedFrom] >= 4) { s += 30; r.push(`funded by shared wallet ${short(e.fundedFrom)}`); }
+    const i = sorted.indexOf(e), near = sorted.filter((x, k) => Math.abs(k - i) <= 3 && Math.abs(x.ts - e.ts) < 400).length;
+    if (near >= 4) { s += 15; r.push("burst signup (<0.4s apart)"); }
+    if (/bot|user\d{3,}/i.test(e.name)) { s += 15; r.push("generated-looking name"); }
+    e.risk = Math.min(100, s); e.reasons = r; e.flagged = e.risk >= 50;
+  });
+}
+
+// ================= SIMULATION =================
+const FIRST = ["Ayesha", "Hamza", "Zara", "Ali", "Fatima", "Usman", "Hira", "Bilal", "Sana", "Omar", "Maryam", "Saad", "Noor", "Taha", "Iqra", "Ahmed", "Laiba", "Hassan", "Amna", "Zain"];
+const randAddr = () => ethers.getAddress(ethers.hexlify(ethers.randomBytes(20)));
+function genEntrants(n) {
+  const out = [], botFunder = randAddr(), base = Date.now();
+  for (let i = 0; i < n; i++) {
+    const bot = Math.random() < 0.18;
+    const nm = bot ? `user${1000 + i}` : FIRST[i % FIRST.length] + " " + String.fromCharCode(65 + (i % 26)) + ".";
+    out.push({
+      addr: randAddr(), name: nm,
+      email: bot ? (Math.random() < 0.5 ? `scalp+${i}@gmail.com` : `x${i}@mailinator.com`) : nm.split(" ")[0].toLowerCase() + i + "@giki.edu.pk",
+      ts: bot ? base + 5000 + i * 90 : base + Math.random() * 600000,
+      walletAgeDays: bot ? Math.random() * 1.5 : 10 + Math.random() * 700,
+      fundedFrom: bot ? botFunder : randAddr(),
+    });
+  }
+  return out;
+}
+
+// Exactly mirrors FairDrop.draw() on-chain.
+function runDraw(seed, prevrandao, entrants, capacity) {
+  const randomness = ethers.solidityPackedKeccak256(["bytes32", "uint256"], [seed, prevrandao]);
+  const o = entrants.filter((e) => !e.flagged).map((e) => e.addr);
+  for (let i = o.length; i > 1; i--) {
+    const j = Number(BigInt(ethers.solidityPackedKeccak256(["bytes32", "uint256"], [randomness, i - 1])) % BigInt(i));
+    [o[i - 1], o[j]] = [o[j], o[i - 1]];
+  }
+  return { randomness, order: o, winners: o.slice(0, capacity), waitlist: o.slice(capacity) };
+}
+
+// ================= UI: ORGANIZER =================
+$("#agentGo").onclick = () => {
+  const p = parseIntent($("#agentInput").value);
+  const seed = ethers.hexlify(ethers.randomBytes(32));
+  S.ev = { ...p, seed, commit: ethers.keccak256(seed) };
+  S.entrants = []; S.drawn = null; S.tickets = [];
+  $("#agentOut").innerHTML = `
+    <div class="card hl"><b>🤖 Agent:</b> I set this up as a <b>${p.kind}</b> allocation.
+    <table class="kv">
+      <tr><td>Name</td><td>${p.name}</td></tr><tr><td>Capacity</td><td>${p.capacity}</td></tr>
+      <tr><td>Deposit / face value</td><td>${p.price} AVAX</td></tr><tr><td>Resale cap</td><td>${p.maxResalePct}% (${(p.price * p.maxResalePct / 100).toFixed(3)} AVAX)</td></tr>
+      <tr><td>Registration window</td><td>${p.minutes} min</td></tr>
+      <tr><td>Seed commitment</td><td class="mono">${S.ev.commit}</td></tr>
+    </table>
+    <p class="muted">The seed stays secret until the draw. Its hash is published now, so the organizer can't change it later.</p></div>`;
+  log(`Event <b>${p.name}</b> created · commit ${short(S.ev.commit)}`);
+  render(); toast("Event configured by the agent");
+};
+
+$("#simReg").onclick = () => {
+  if (!S.ev) return toast("Create an event first", true);
+  if (S.drawn) return toast("Draw already done", true);
+  const n = +$("#simN").value || 60;
+  S.entrants.push(...genEntrants(n));
+  scoreRisk(S.entrants);
+  log(`${n} wallets registered (deposit ${S.ev.price} AVAX each, one entry per wallet). Agent flagged ${S.entrants.filter((e) => e.flagged).length} total.`);
+  render();
+};
+
+$("#selfReg").onclick = () => {
+  if (!S.ev || S.drawn) return toast("No open event", true);
+  if (S.entrants.some((e) => e.me)) return toast("One entry per wallet: you are already registered", true);
+  S.me = S.me || randAddr();
+  S.entrants.push({ addr: S.me, name: "You", email: "you@giki.edu.pk", ts: Date.now() - 1e6, walletAgeDays: 400, fundedFrom: randAddr(), me: true });
+  scoreRisk(S.entrants); render(); log(`You registered as ${short(S.me)}`); toast("You're in the draw");
+};
+
+$("#drawBtn").onclick = () => {
+  if (!S.ev || !S.entrants.length) return toast("Need an event with registrants", true);
+  if (S.drawn) return toast("Already drawn", true);
+  const prevrandao = ethers.hexlify(ethers.randomBytes(32));
+  const r = runDraw(S.ev.seed, prevrandao, S.entrants, S.ev.capacity);
+  S.drawn = { ...r, prevrandao, cursor: r.winners.length, nextId: r.winners.length + 1 };
+  S.tickets = r.winners.map((a, i) => ({ id: i + 1, owner: a, used: false, list: 0 }));
+  $("#vSeed").value = S.ev.seed; $("#vRandao").value = prevrandao; $("#vCommit").value = S.ev.commit;
+  log(`🎲 Draw: seed revealed, ${r.winners.length} NFT tickets minted, ${r.waitlist.length} on waitlist, ${S.entrants.filter((e) => e.flagged).length} flagged wallets refunded`);
+  render(); toast("Draw complete. See Results.");
+  showTab("results");
+};
+
+// ================= UI: RENDER =================
+const isMe = (a) => (a === S.me ? " <b>(you)</b>" : "");
+function render() {
+  const ev = S.ev, E = S.entrants, elig = E.filter((e) => !e.flagged).length;
+  $("#stats").innerHTML = ev ? [
+    ["Capacity", ev.capacity], ["Registered", E.length], ["Flagged", E.length - elig],
+    ["Win odds", elig ? Math.min(100, (ev.capacity / elig) * 100).toFixed(0) + "%" : "—"],
+    ["In escrow", (E.length * ev.price).toFixed(2) + " AVAX"],
+  ].map(([k, v]) => `<div class="stat"><div>${v}</div><small>${k}</small></div>`).join("") : "";
+
+  $("#regTable").innerHTML = E.length ? `<tr><th>Wallet</th><th>Name</th><th>Email</th><th>Risk</th><th>Agent reasoning</th><th>Flag</th></tr>` +
+    [...E].sort((a, b) => b.risk - a.risk).map((e) => `<tr class="${e.flagged ? "flag" : ""}">
+      <td class="mono">${short(e.addr)}${isMe(e.addr)}</td><td>${e.name}</td><td>${e.email}</td>
+      <td><span class="risk" style="--r:${e.risk}">${e.risk}</span></td><td class="muted">${e.reasons.join(", ") || "—"}</td>
+      <td><input type="checkbox" data-a="${e.addr}" ${e.flagged ? "checked" : ""} ${S.drawn ? "disabled" : ""}></td></tr>`).join("")
+    : `<tr><td class="muted">No registrations yet.</td></tr>`;
+  document.querySelectorAll("#regTable input[type=checkbox]").forEach((c) => c.onchange = () => {
+    const e = E.find((x) => x.addr === c.dataset.a); e.flagged = c.checked; e.manual = true;
+    log(`${c.checked ? "🚩 Organizer confirmed flag" : "✅ Organizer cleared flag"} on ${short(e.addr)}${e.reasons.length ? " (" + e.reasons[0] + ")" : ""}`); render();
+  });
+
+  const d = S.drawn;
+  $("#results").innerHTML = !d ? `<p class="muted">Run the draw from the Organizer tab.</p>` : `
+    <div class="grid3">
+      <div class="card"><h3>🏆 Winners (${d.winners.length})</h3><ol>${d.winners.map((a) => `<li class="mono">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
+      <div class="card"><h3>⏳ Waitlist (${d.waitlist.length})</h3><ol>${d.waitlist.map((a, i) => `<li class="mono ${i + d.winners.length < d.cursor ? "promoted" : ""}">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
+      <div class="card"><h3>💸 Refunds</h3><p>${E.length - d.winners.length} wallets can claim <b>${ev.price} AVAX</b> back from escrow.</p>
+      <p class="muted">That includes ${E.length - elig} flagged wallets: flagged entrants are refunded, never charged.</p></div>
+    </div>`;
+
+  $("#tickets").innerHTML = !S.tickets.length ? `<p class="muted">No tickets minted yet.</p>` : S.tickets.map((t) => `
+    <div class="ticket ${t.used ? "used" : ""} ${t.owner === S.me ? "mine" : ""}">
+      <div class="qr" id="qr${t.id}"></div>
+      <div><b>${ev.name}</b><br><span class="mono">NFT #${t.id} · ${short(t.owner)}</span>${isMe(t.owner)}<br>
+      <small>${t.used ? "✅ Checked in" : t.list ? `🏷 Listed ${t.list} AVAX` : "Valid · non-transferable"}</small>
+      <div class="row"><button data-scan="${t.id}">Scan at gate</button><button data-list="${t.id}" class="ghost">Resell</button><button data-ret="${t.id}" class="ghost">Return</button></div></div>
+    </div>`).join("");
+  S.tickets.forEach((t) => { const el = $("#qr" + t.id); if (el && window.QRCode) new QRCode(el, { text: `fairdrop:demo:${t.id}:${t.owner}`, width: 84, height: 84 }); });
+  document.querySelectorAll("[data-scan]").forEach((b) => b.onclick = () => scan(+b.dataset.scan));
+  document.querySelectorAll("[data-list]").forEach((b) => b.onclick = () => resell(+b.dataset.list));
+  document.querySelectorAll("[data-ret]").forEach((b) => b.onclick = () => returnTicket(+b.dataset.ret));
+}
+
+function scan(id) {
+  const t = S.tickets.find((x) => x.id === id);
+  if (t.used) { log(`⛔ Gate: ticket #${id} rejected (already used)`); return toast(`Ticket #${id} already used. Entry denied.`, true); }
+  t.used = true; t.list = 0; log(`🚪 Gate: ticket #${id} checked in`); toast(`Ticket #${id} is valid. Welcome!`); render();
+}
+function resell(id) {
+  const t = S.tickets.find((x) => x.id === id), cap = S.ev.price * S.ev.maxResalePct / 100;
+  if (t.used) return toast("Used tickets can't be resold", true);
+  const p = parseFloat(prompt(`List ticket #${id} for how many AVAX? (cap ${cap.toFixed(3)})`, (S.ev.price * 3).toFixed(2)));
+  if (!p) return;
+  if (p > cap + 1e-9) { log(`⛔ Resale of #${id} at ${p} AVAX rejected by contract (cap ${cap.toFixed(3)})`); return toast(`Rejected: above the ${S.ev.maxResalePct}% resale cap`, true); }
+  t.list = p; log(`🏷 Ticket #${id} listed at ${p} AVAX`); render();
+}
+function returnTicket(id) {
+  const i = S.tickets.findIndex((x) => x.id === id), t = S.tickets[i], d = S.drawn;
+  if (t.used) return toast("Already used", true);
+  S.tickets.splice(i, 1); log(`↩️ Ticket #${id} returned and burned; ${short(t.owner)} refunded ${S.ev.price} AVAX`);
+  const next = d.order[d.cursor];
+  if (next) { d.cursor++; const nid = d.nextId++; S.tickets.push({ id: nid, owner: next, used: false, list: 0 }); log(`⏫ Waitlist: ${short(next)} promoted, NFT #${nid} minted`); toast(`Waitlist #1 promoted`); }
+  render();
+}
+
+// ================= VERIFY =================
+$("#verifyBtn").onclick = () => {
+  const seed = $("#vSeed").value.trim(), randao = $("#vRandao").value.trim(), commit = $("#vCommit").value.trim();
+  const out = $("#verifyOut");
+  try {
+    const okCommit = ethers.keccak256(seed) === commit.toLowerCase();
+    let html = `<p>${okCommit ? "✅" : "❌"} keccak256(seed) ${okCommit ? "matches" : "does NOT match"} the commitment published before registration opened.</p>`;
+    if (S.drawn) {
+      const r = runDraw(seed, randao, S.entrants, S.ev.capacity);
+      const same = r.winners.join() === S.drawn.winners.join();
+      html += `<p>${same ? "✅" : "❌"} Re-running the Fisher–Yates shuffle locally gives ${same ? "the identical" : "a DIFFERENT"} winner list (${r.winners.length} winners).</p><p class="mono muted">randomness = ${r.randomness}</p>`;
+    }
+    out.innerHTML = html;
+  } catch (e) { out.innerHTML = `<p>❌ ${e.message}</p>`; }
+};
+
+// ================= CHAIN MODE (Fuji) =================
+let contract;
+$("#connect").onclick = async () => {
+  if (!window.ethereum) return toast("Install Core Wallet (core.app) or MetaMask", true);
+  try {
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: FUJI.chainId }] }); }
+    catch { await window.ethereum.request({ method: "wallet_addEthereumChain", params: [FUJI] }); }
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const addr = await signer.getAddress(), bal = ethers.formatEther(await provider.getBalance(addr));
+    $("#connect").textContent = short(addr);
+    $("#chainInfo").innerHTML = `Connected <b class="mono">${addr}</b> on Fuji · ${(+bal).toFixed(3)} AVAX`;
+    if (CONTRACT_ADDRESS) { contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer); $("#chainInfo").innerHTML += `<br>Contract <a target="_blank" href="https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}">${short(CONTRACT_ADDRESS)}</a> · ${await contract.eventCount()} events`; }
+    else $("#chainInfo").innerHTML += `<br><span class="warn">Set CONTRACT_ADDRESS in web/app.js after deploying with Remix.</span>`;
+  } catch (e) { toast(e.shortMessage || e.message, true); }
+};
+const need = () => { if (!contract) { toast("Connect a wallet and set CONTRACT_ADDRESS first", true); return false; } return true; };
+const tx = async (label, fn) => { try { const t = await fn(); toast(label + ": pending…"); const r = await t.wait(); $("#chainLog").innerHTML = `<li>${label} ✅ <a target="_blank" href="https://testnet.snowtrace.io/tx/${r.hash}">${short(r.hash)}</a></li>` + $("#chainLog").innerHTML; return r; } catch (e) { toast(e.shortMessage || e.reason || e.message, true); } };
+
+$("#cCreate").onclick = async () => {
+  if (!need()) return;
+  const p = parseIntent($("#agentInput").value), seed = ethers.hexlify(ethers.randomBytes(32));
+  const r = await tx("createEvent", () => contract.createEvent(p.name, p.capacity, ethers.parseEther(String(p.price)), Math.round(p.maxResalePct * 100), Math.floor(Date.now() / 1000) + p.minutes * 60, ethers.keccak256(seed)));
+  if (r) { const id = await contract.eventCount(); try { localStorage.setItem(`fairdrop_seed_${CONTRACT_ADDRESS}_${id}`, seed); } catch {} $("#cId").value = id; $("#cSeed").value = seed; toast(`Event #${id} created. Keep the seed safe for the draw.`); }
+};
+$("#cReg").onclick = async () => { if (!need()) return; const e = await contract.events($("#cId").value); await tx("register", () => contract.register($("#cId").value, { value: e.price })); };
+$("#cDraw").onclick = async () => {
+  if (!need()) return; const id = $("#cId").value;
+  let seed = $("#cSeed").value.trim(); try { seed = seed || localStorage.getItem(`fairdrop_seed_${CONTRACT_ADDRESS}_${id}`); } catch {}
+  if (!seed) return toast("Paste the seed for this event", true);
+  await tx("draw", () => contract.draw(id, seed));
+};
+$("#cRefund").onclick = async () => { if (need()) await tx("claimRefund", () => contract.claimRefund($("#cId").value)); };
+$("#cView").onclick = async () => {
+  if (!need()) return; const id = $("#cId").value, e = await contract.events(id);
+  const order = await contract.getOrder(id), ents = await contract.getEntrants(id);
+  const drawn = Number(e.phase) === 1, ok = drawn && ethers.keccak256(e.seed) === e.seedCommit;
+  $("#chainView").innerHTML = `<b>${e.name}</b> · cap ${e.capacity} · ${ethers.formatEther(e.price)} AVAX · ${ents.length} registered · ${drawn ? "Drawn" : "Registration open"}<br>
+    commit <span class="mono">${e.seedCommit}</span><br>${drawn ? `${ok ? "✅" : "❌"} seed matches commitment · randomness <span class="mono">${e.randomness}</span><br>Winners: ${order.slice(0, Number(e.capacity)).map(short).join(", ") || "—"}` : ""}`;
+};
+
+// ================= TABS =================
+function showTab(id) { document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id)); document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "t-" + id)); }
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+showTab("org"); render();
