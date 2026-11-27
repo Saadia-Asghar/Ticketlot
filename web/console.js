@@ -8,11 +8,19 @@ S.scans = S.scans || [];
 dash.innerHTML = `<div class="ctop"><div><h2 style="margin:0">Organizer console</h2><p class="muted" style="margin:2px 0 0" id="cEventLine">No event selected</p></div>
   <div class="row" style="margin:0"><select id="cEvent"></select><button id="cNew">New event</button></div></div>
   <nav class="ctabs">${CT.map(([k, l]) => `<button data-ct="${k}">${l}<span class="cbadge" id="cb-${k}"></span></button>`).join("")}</nav>
+  <div class="card cwallet"><h3>Wallet & payouts</h3><div id="dWallet"></div></div>
   ${CT.map(([k]) => `<div class="cpanel" id="cp-${k}" hidden></div>`).join("")}`;
 const P = (k) => document.getElementById("cp-" + k);
 P("events").innerHTML = `<div class="card"><h3>Your events</h3><div id="dEvents"></div></div><div class="card" id="cStatus"></div><div class="card" id="orgCard"></div>`;
 P("money").innerHTML = `<div class="card" id="cMoney"></div>`;
-P("wallet").innerHTML = `<div class="card"><h3>Wallet & payouts</h3><div id="dWallet"></div></div>`;
+P("wallet").innerHTML = `<div class="card"><h3>Get set up on Avalanche</h3>
+  <ol class="wsetup">
+    <li class="wtile sky"><span class="t-lbl">1 · Install</span><b>Core Wallet</b><a class="t-chip" href="https://core.app" target="_blank" rel="noopener">core.app</a></li>
+    <li class="wtile mint"><span class="t-lbl">2 · Switch to</span><b>Fuji</b><span class="t-chip">free practice network</span></li>
+    <li class="wtile lime"><span class="t-lbl">3 · Get</span><b>Test AVAX</b><a class="t-chip" href="https://build.avax.network/console/primary-network/faucet" target="_blank" rel="noopener">Fuji faucet</a></li>
+  </ol>
+  <button class="stage-cta wsetup-cta" id="cWalletGuide"><span>Open the step-by-step guide</span></button></div>`;
+document.getElementById("cWalletGuide").onclick = () => showTab("wallet");
 P("overview").innerHTML = `<div class="kpis" id="cKpis"></div><div class="grid2"><div class="card"><h3>Needs your attention</h3><div id="cTodo"></div></div><div class="card"><h3>Setup checklist</h3><div id="dCheck"></div></div></div>`;
 P("entries").innerHTML = `<div class="card" id="cEntries"></div>`;
 P("team").innerHTML = `<div class="card" id="cTeamHost"><p class="muted">Loading…</p></div>`;
@@ -187,14 +195,12 @@ function renderMoney() {
 // ---------- render + hooks ----------
 function renderConsole() {
   if (curTab !== "dash") return;
-  paintPicker(); renderKpis();
-  if (cTab === "events") { renderDash(); renderStatus(); renderOrgCard?.(); }
-  if (cTab === "overview") renderDash();
+  paintPicker(); renderKpis(); renderDash();   // renderDash paints the wallet block shown above every tab
+  if (cTab === "events") { renderStatus(); renderOrgCard?.(); }
   if (cTab === "entries") renderEntries();
   if (cTab === "team") renderTeamTab();
   if (cTab === "live") renderLive();
   if (cTab === "money") renderMoney();
-  if (cTab === "wallet") renderDash();
 }
 const _showC = showTab;
 showTab = function (id) {

@@ -598,3 +598,11 @@ details.taste .orgstrip{margin:0 0 var(--s2)}
 .pk-cta{width:100%;margin-top:var(--s4);padding:20px 26px;border-radius:22px;font-size:19px}.pk-cta svg{width:22px;height:22px}
 .pk-note{margin:var(--s3) 0 0;text-align:center}
 .pk-cmp td,.pk-cmp th{min-width:0}
+
+/* console: our wallet tiles sit above every tab */
+.cwallet{margin-bottom:var(--s6)}
+.wsetup{list-style:none;padding:0;margin:0 0 var(--s4);display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4);max-height:none;overflow:visible}
+@media(max-width:760px){.wsetup{grid-template-columns:1fr}}
+.wsetup b{font-size:24px;font-weight:900;letter-spacing:-.02em}
+.wsetup a.t-chip{color:var(--pur-deep);text-decoration:underline;text-underline-offset:3px}
+.wsetup-cta{width:100%;padding:16px 22px;border-radius:20px;font-size:17px}

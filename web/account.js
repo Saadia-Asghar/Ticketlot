@@ -107,7 +107,7 @@ renderDash = async function () {
   box.querySelectorAll("[data-go5]").forEach((b) => (b.onclick = () => showTab(b.dataset.go5)));
   // money first: the wallet card sits right under the dashboard header
   const card = box.closest(".card"), head = document.querySelector("#t-dash > .card");
-  if (card && head && head.nextElementSibling !== card) head.after(card);
+  if (card && head && card !== head && head.nextElementSibling !== card) head.after(card);
 };
 if (curTab === "login") renderLogin();
 if (curTab === "dash") renderDash();
