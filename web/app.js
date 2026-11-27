@@ -1,6 +1,7 @@
 // ================= CONFIG =================
 // After deploying contracts/FairDrop.sol on Fuji via Remix, paste the address here.
-const CONTRACT_ADDRESS = "";
+let CONTRACT_ADDRESS = "";
+try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("fairdrop_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
   rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
 const ABI = [
@@ -225,6 +226,23 @@ $("#verifyBtn").onclick = () => {
 
 // ================= CHAIN MODE (Fuji) =================
 let contract;
+$("#cDeploy").onclick = async () => {
+  if (!window.ethereum) return toast("Install Core Wallet (core.app) first", true);
+  try {
+    if (!contract && $("#connect").textContent.startsWith("Connect")) await $("#connect").onclick();
+    const art = await (await fetch("FairDrop.json")).json();
+    const signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
+    toast("Confirm the deployment in your wallet…");
+    const c = await new ethers.ContractFactory(art.abi, art.bytecode, signer).deploy();
+    $("#chainInfo").innerHTML += `<br>Deploying… tx <a target="_blank" href="https://testnet.snowtrace.io/tx/${c.deploymentTransaction().hash}">${short(c.deploymentTransaction().hash)}</a>`;
+    await c.waitForDeployment();
+    CONTRACT_ADDRESS = await c.getAddress();
+    try { localStorage.setItem("fairdrop_contract", CONTRACT_ADDRESS); } catch {}
+    contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+    $("#chainInfo").innerHTML += `<br>✅ Deployed at <a target="_blank" href="https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}"><span class="mono">${CONTRACT_ADDRESS}</span></a>`;
+    toast("FairDrop deployed on Fuji!");
+  } catch (e) { toast(e.shortMessage || e.message, true); }
+};
 $("#connect").onclick = async () => {
   if (!window.ethereum) return toast("Install Core Wallet (core.app) or MetaMask", true);
   try {
