@@ -49,6 +49,10 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.flownav{display:flex;justify-content:space-between;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.flownav button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:200px}.flownav .nx{align-items:flex-end;margin-left:auto}
+.flownav small{font-weight:400;opacity:.75;font-size:12px}
+.flowpos{color:var(--mut);font-size:13px;margin-bottom:10px}
 .topnav{display:flex;gap:4px;flex-wrap:wrap}.topnav button{padding:7px 11px}.topnav button.on{border-color:var(--red);background:#1d1419}
 .hero{text-align:center;padding:30px 0 20px}.hero h1{font-size:clamp(30px,5vw,48px);margin:0 0 10px}.hero h1 span{color:var(--red)}
 .hero>p{color:var(--mut);max-width:640px;margin:0 auto 24px;font-size:17px}
@@ -73,16 +77,16 @@ a{color:#ff7a7b}
 </head>
 <body>
 <header>
-  <div><div class="logo">🎟 Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
+  <div><div class="logo">Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
   <span class="sp"></span>
   <div class="topnav">
     <button class="ghost" data-go="home">Home</button>
-    <button class="ghost" data-go="attend">🙋 Attend</button>
-    <button class="ghost" data-go="wallet">👛 Wallet setup</button>
-    <button class="ghost" data-go="create">🛠 Organize</button>
-    <button class="ghost" data-go="gate">🚪 Gate</button>
-    <button class="ghost" data-go="verify">🔍 Verify</button>
-    <button class="ghost" data-go="chain">⛓ Fuji</button>
+    <button class="ghost" data-go="attend">Attend</button>
+    <button class="ghost" data-go="wallet">Wallet setup</button>
+    <button class="ghost" data-go="create">Organize</button>
+    <button class="ghost" data-go="gate">Gate</button>
+    <button class="ghost" data-go="verify">Verify</button>
+    <button class="ghost" data-go="chain">Fuji</button>
   </div>
   <button id="connect">Connect Core Wallet</button>
 </header>
@@ -92,36 +96,36 @@ a{color:#ff7a7b}
       <h1>Get in fairly. <span>Every time.</span></h1>
       <p>Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
       <div class="persona">
-        <button class="pcard" data-go="attend"><span>🙋</span><b>I want a ticket</b><small>Enter a draw, track your status, check if a ticket is real</small></button>
-        <button class="pcard" data-go="wallet"><span>👛</span><b>New to crypto?</b><small>Set up a wallet in 3 minutes with a step-by-step guide</small></button>
-        <button class="pcard" data-go="create"><span>🛠</span><b>I'm organizing</b><small>Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
-        <button class="pcard" data-go="gate"><span>🚪</span><b>I'm at the gate</b><small>Scan tickets with a clear yes or no, see how many are inside</small></button>
-        <button class="pcard" data-go="verify"><span>🔍</span><b>I want proof</b><small>Check for yourself that the draw wasn't rigged</small></button>
+        <button class="pcard" data-go="attend"><b>I want a ticket</b><small>Enter a draw, track your status, check if a ticket is real</small></button>
+        <button class="pcard" data-go="wallet"><b>New to crypto?</b><small>Set up a wallet in 3 minutes with a step-by-step guide</small></button>
+        <button class="pcard" data-go="create"><b>I'm organizing</b><small>Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
+        <button class="pcard" data-go="gate"><b>I'm at the gate</b><small>Scan tickets with a clear yes or no, see how many are inside</small></button>
+        <button class="pcard" data-go="verify"><b>I want proof</b><small>Check for yourself that the draw wasn't rigged</small></button>
       </div>
     </div>
     <div class="grid3">
-      <div class="card"><h3>😤 The problem</h3><p class="muted">Bots buy out tickets in seconds. Fake tickets get sold on Facebook and WhatsApp. Organizers oversell, gates jam, and no one can prove who got in fairly.</p></div>
-      <div class="card"><h3>🎲 How it works</h3><p class="muted">1. Enter during the open window (speed doesn't matter). 2. AI flags bots and the organizer confirms. 3. A sealed random draw picks winners. 4. Winners get a QR ticket. Everyone else gets a refund or a place on the waitlist.</p></div>
-      <div class="card"><h3>🛡 Why you can trust it</h3><p class="muted">Tickets live on the Avalanche blockchain. Seats can't be oversold, a ticket can't be copied or used twice, resale is capped, and the draw can be re-checked by anyone.</p></div>
+      <div class="card"><h3>The problem</h3><p class="muted">Bots buy out tickets in seconds. Fake tickets get sold on Facebook and WhatsApp. Organizers oversell, gates jam, and no one can prove who got in fairly.</p></div>
+      <div class="card"><h3>How it works</h3><p class="muted">1. Enter during the open window (speed doesn't matter). 2. AI flags bots and the organizer confirms. 3. A sealed random draw picks winners. 4. Winners get a QR ticket. Everyone else gets a refund or a place on the waitlist.</p></div>
+      <div class="card"><h3>Why you can trust it</h3><p class="muted">Tickets live on the Avalanche blockchain. Seats can't be oversold, a ticket can't be copied or used twice, resale is capped, and the draw can be re-checked by anyone.</p></div>
     </div>
   </section>
 
   <section id="t-attend">
     <div id="attendBody"></div>
     <div class="card">
-      <h3>🛡 Is this ticket real?</h3>
+      <h3>Is this ticket real?</h3>
       <p class="lead">Someone selling you a ticket on WhatsApp or Facebook? Check the ticket number before you pay.</p>
       <div class="row"><input id="chkId" type="number" placeholder="Ticket #, e.g. 7" style="max-width:200px"><button id="chkBtn">Check ticket</button></div>
       <div id="chkOut" style="margin-top:10px"></div>
     </div>
     <div class="card scam">
-      <h3>🚩 Scam warning signs</h3>
+      <h3>Scam warning signs</h3>
       <ul>
         <li><b>A screenshot is not a ticket.</b> Real tickets live in the owner's wallet. Check the number above.</li>
         <li>The seller moves you to <b>WhatsApp or Telegram</b> and wants payment first by bank transfer or Easypaisa.</li>
         <li>They send their <b>ID card</b> "to prove they're real". Scammers do this all the time.</li>
         <li>The price is <b>above the resale cap</b>. Ticket-a-Lot would refuse that transfer anyway.</li>
-        <li>The event has no <b>✔ Verified organizer</b> badge.</li>
+        <li>The event has no <b>Verified organizer</b> badge.</li>
         <li>Anyone asking for your <b>wallet recovery phrase</b>. Nobody legitimate ever needs it.</li>
       </ul>
     </div>
@@ -129,13 +133,13 @@ a{color:#ff7a7b}
 
   <section id="t-wallet">
     <div class="card">
-      <h2>👛 Set up your wallet in 5 steps</h2>
+      <h2>Set up your wallet in 5 steps</h2>
       <p class="lead">A wallet is your ticket holder: an app that keeps your tickets and deposits. Takes about 3 minutes. It's free, and this guide checks each step for you.</p>
       <div id="wSteps"></div>
       <div class="row"><button class="ghost" data-go="attend">Skip: practise without a wallet</button></div>
     </div>
     <div class="card">
-      <h3>📖 Words you'll see, in plain English</h3>
+      <h3>Words you'll see, in plain English</h3>
       <div class="gloss">
         <div><b>Wallet</b><span>An app (Core) that holds your tickets and money. Like a JazzCash app for the blockchain.</span></div>
         <div><b>Recovery phrase</b><span>12–24 secret words that restore your wallet. Write them on paper. <b>Never</b> type them into a website or share them.</span></div>
@@ -150,7 +154,7 @@ a{color:#ff7a7b}
 
   <section id="t-gate">
     <div class="card">
-      <h2>🚪 Gate check-in</h2>
+      <h2>Gate check-in</h2>
       <p class="lead">Scan the QR code or type the ticket number. Each ticket gets in once.</p>
       <div class="row"><input id="gateId" type="number" placeholder="Ticket #" style="max-width:220px;font-size:20px"><button id="gateBtn" class="big">Check in</button></div>
       <div id="gateOut" class="gateout">Waiting for the first ticket…</div>
@@ -178,12 +182,12 @@ a{color:#ff7a7b}
       <textarea id="agentInput" rows="2">"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, registration closes in 10 min</textarea>
       <div class="chips">
         <span class="muted" style="font-size:13px">Examples:</span>
-        <button class="chip" data-preset='"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, closes in 10 min'>🎤 Tech talk</button>
-        <button class="chip" data-preset='"Solidity Workshop", 15 seats, 0.05 AVAX, resale 100%, closes in 30 min'>🛠 Workshop seats</button>
-        <button class="chip" data-preset='"BASECAMP Hoodie drop", 30 items, 0.5 AVAX, resale 120%, closes in 15 min'>👕 Merch drop</button>
-        <button class="chip" data-preset='"Meet the speakers VIP", 5 spots, 0.2 AVAX, resale 100%, closes in 60 min'>⭐ VIP experience</button>
+        <button class="chip" data-preset='"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, closes in 10 min'>Tech talk</button>
+        <button class="chip" data-preset='"Solidity Workshop", 15 seats, 0.05 AVAX, resale 100%, closes in 30 min'>Workshop seats</button>
+        <button class="chip" data-preset='"BASECAMP Hoodie drop", 30 items, 0.5 AVAX, resale 120%, closes in 15 min'>Merch drop</button>
+        <button class="chip" data-preset='"Meet the speakers VIP", 5 spots, 0.2 AVAX, resale 100%, closes in 60 min'>VIP experience</button>
       </div>
-      <div class="row"><button id="agentGo" class="big">✨ Set it up for me</button></div>
+      <div class="row"><button id="agentGo" class="big">Set it up for me</button></div>
       <div id="agentOut"></div>
     </div>
   </section>
@@ -193,13 +197,13 @@ a{color:#ff7a7b}
       <h2>Entries</h2>
       <p class="lead">Each wallet can enter once and pays a refundable deposit. The AI marks suspicious entries; <b>you</b> make the final call by ticking or unticking.</p>
       <div class="row">
-        <button id="selfReg">🙋 Enter the draw myself</button>
+        <button id="selfReg">Enter the draw myself</button>
         <input id="simN" type="number" value="60" style="width:80px" title="How many fake people to add">
-        <button id="simReg" class="ghost">👥 Add test crowd (with some bots)</button>
+        <button id="simReg" class="ghost">Add test crowd (with some bots)</button>
         <span class="sp" style="margin-left:auto"></span>
-        <button id="drawBtn">🎲 Run the fair draw</button>
+        <button id="drawBtn">Run the fair draw</button>
       </div>
-      <div class="legend" style="margin-top:10px"><span>🟢 Low risk</span><span>🔴 High risk (50+): excluded and refunded</span><span>☑️ = excluded from draw</span></div>
+      <div class="legend" style="margin-top:10px"><span>Low risk</span><span>High risk (50+): excluded and refunded</span><span>= excluded from draw</span></div>
       <div class="scroll"><table id="regTable"></table></div>
     </div>
     <div class="card"><h3>What's happened so far</h3><ul id="log"></ul></div>
@@ -214,7 +218,7 @@ a{color:#ff7a7b}
   <section id="t-verify"><div class="card">
     <h2>Check that the draw was fair</h2>
     <p class="lead">Before anyone signed up, the organizer locked in a secret number by publishing its fingerprint. After the draw the number is revealed, so anyone can redo the draw and get the same winners. The organizer can't cheat.</p>
-    <button id="verifyBtn" class="big">🔍 Check it now</button>
+    <button id="verifyBtn" class="big">Check it now</button>
     <div id="verifyOut" style="margin-top:12px"></div>
     <details><summary>Advanced: the raw values</summary>
       <label>Revealed secret (seed)</label><input type="text" id="vSeed" class="mono">
@@ -228,13 +232,14 @@ a{color:#ff7a7b}
     <p class="lead">Everything above is a practice run in your browser. Here the same steps happen on the real blockchain.</p>
     <ol class="muted" style="max-height:none;margin-bottom:10px"><li>Install <a href="https://core.app" target="_blank">Core Wallet</a> and get free test AVAX from the <a href="https://build.avax.network/console/primary-network/faucet" target="_blank">faucet</a>.</li><li>Click <b>Connect Core Wallet</b>, then <b>Deploy</b> (one time only).</li><li>Create an event, register, then draw.</li></ol>
     <div id="chainInfo" class="muted">Not connected.</div>
-    <div class="row"><button id="cDeploy">🚀 Deploy contract (one time)</button></div>
+    <div class="row"><button id="cDeploy">Deploy contract (one time)</button></div>
     <div class="row"><label>Event #</label><input id="cId" type="number" value="1" style="width:90px"></div>
     <label>Secret seed (filled in automatically when you create an event, keep it for the draw)</label><input type="text" id="cSeed" class="mono">
     <div class="row"><button id="cCreate">Create event (uses text from step 1)</button><button id="cReg" class="ghost">Enter</button>
       <button id="cDraw" class="ghost">Draw</button><button id="cRefund" class="ghost">Get my deposit back</button><button id="cView" class="ghost">Show & verify</button></div>
     <div id="chainView" style="margin-top:10px"></div><ul id="chainLog"></ul>
   </div></section>
+  <nav class="flownav" id="flowNav"></nav>
 </main>
 <div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>

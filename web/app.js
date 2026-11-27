@@ -100,7 +100,7 @@ $("#agentGo").onclick = () => {
   S.ev = { ...p, seed, commit: ethers.keccak256(seed) };
   S.entrants = []; S.drawn = null; S.tickets = [];
   $("#agentOut").innerHTML = `
-    <div class="card hl"><b>🤖 Agent:</b> I set this up as a <b>${p.kind}</b> allocation.
+    <div class="card hl"><b>Agent:</b> I set this up as a <b>${p.kind}</b> allocation.
     <table class="kv">
       <tr><td>Name</td><td>${p.name}</td></tr><tr><td>Capacity</td><td>${p.capacity}</td></tr>
       <tr><td>Deposit / face value</td><td>${p.price} AVAX</td></tr><tr><td>Resale cap</td><td>${p.maxResalePct}% (${(p.price * p.maxResalePct / 100).toFixed(3)} AVAX)</td></tr>
@@ -138,7 +138,7 @@ $("#drawBtn").onclick = () => {
   S.drawn = { ...r, prevrandao, cursor: r.winners.length, nextId: r.winners.length + 1 };
   S.tickets = r.winners.map((a, i) => ({ id: i + 1, owner: a, used: false, list: 0 }));
   $("#vSeed").value = S.ev.seed; $("#vRandao").value = prevrandao; $("#vCommit").value = S.ev.commit;
-  log(`🎲 Draw: seed revealed, ${r.winners.length} NFT tickets minted, ${r.waitlist.length} on waitlist, ${S.entrants.filter((e) => e.flagged).length} flagged wallets refunded`);
+  log(`Draw: seed revealed, ${r.winners.length} NFT tickets minted, ${r.waitlist.length} on waitlist, ${S.entrants.filter((e) => e.flagged).length} flagged wallets refunded`);
   render(); toast("Draw complete. See Results.");
   showTab("results");
 };
@@ -161,15 +161,15 @@ function render() {
     : `<tr><td class="muted">No entries yet. Click “Add test crowd” or “Enter the draw myself”.</td></tr>`;
   document.querySelectorAll("#regTable input[type=checkbox]").forEach((c) => c.onchange = () => {
     const e = E.find((x) => x.addr === c.dataset.a); e.flagged = c.checked; e.manual = true;
-    log(`${c.checked ? "🚩 Organizer confirmed flag" : "✅ Organizer cleared flag"} on ${short(e.addr)}${e.reasons.length ? " (" + e.reasons[0] + ")" : ""}`); render();
+    log(`${c.checked ? "Organizer confirmed flag" : "Organizer cleared flag"} on ${short(e.addr)}${e.reasons.length ? " (" + e.reasons[0] + ")" : ""}`); render();
   });
 
   const d = S.drawn;
-  $("#results").innerHTML = !d ? `<p class="muted">No draw yet. Follow the red banner above to get here.</p>` : `
+  $("#results").innerHTML = !d ? `<p class="muted">No draw yet. Entries are in, so you can run it now.</p><p><button onclick=\"document.querySelector('#drawBtn').click()\">Run the fair draw now</button></p>` : `
     <div class="grid3">
-      <div class="card"><h3>🏆 Winners (${d.winners.length})</h3><ol>${d.winners.map((a) => `<li class="mono">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
-      <div class="card"><h3>⏳ Waitlist (${d.waitlist.length})</h3><ol>${d.waitlist.map((a, i) => `<li class="mono ${i + d.winners.length < d.cursor ? "promoted" : ""}">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
-      <div class="card"><h3>💸 Refunds</h3><p>${E.length - d.winners.length} wallets can claim <b>${ev.price} AVAX</b> back from escrow.</p>
+      <div class="card"><h3>Winners (${d.winners.length})</h3><ol>${d.winners.map((a) => `<li class="mono">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
+      <div class="card"><h3>Waitlist (${d.waitlist.length})</h3><ol>${d.waitlist.map((a, i) => `<li class="mono ${i + d.winners.length < d.cursor ? "promoted" : ""}">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
+      <div class="card"><h3>Refunds</h3><p>${E.length - d.winners.length} wallets can claim <b>${ev.price} AVAX</b> back from escrow.</p>
       <p class="muted">That includes ${E.length - elig} flagged wallets: flagged entrants are refunded, never charged.</p></div>
     </div>`;
 
@@ -177,7 +177,7 @@ function render() {
     <div class="ticket ${t.used ? "used" : ""} ${t.owner === S.me ? "mine" : ""}">
       <div class="qr" id="qr${t.id}"></div>
       <div><b>${ev.name}</b><br><span class="mono">NFT #${t.id} · ${short(t.owner)}</span>${isMe(t.owner)}<br>
-      <small>${t.used ? "✅ Checked in" : t.list ? `🏷 Listed ${t.list} AVAX` : "Valid · non-transferable"}</small>
+      <small>${t.used ? "Checked in" : t.list ? `Listed ${t.list} AVAX` : "Valid · non-transferable"}</small>
       <div class="row"><button data-scan="${t.id}">Scan at gate</button><button data-list="${t.id}" class="ghost">Resell</button><button data-ret="${t.id}" class="ghost">Return</button></div></div>
     </div>`).join("");
   S.tickets.forEach((t) => { const el = $("#qr" + t.id); if (el && window.QRCode) new QRCode(el, { text: `ticketalot:demo:${t.id}:${t.owner}`, width: 84, height: 84 }); });
@@ -188,23 +188,23 @@ function render() {
 
 function scan(id) {
   const t = S.tickets.find((x) => x.id === id);
-  if (t.used) { log(`⛔ Gate: ticket #${id} rejected (already used)`); return toast(`Ticket #${id} already used. Entry denied.`, true); }
-  t.used = true; t.list = 0; log(`🚪 Gate: ticket #${id} checked in`); toast(`Ticket #${id} is valid. Welcome!`); render();
+  if (t.used) { log(`Gate: ticket #${id} rejected (already used)`); return toast(`Ticket #${id} already used. Entry denied.`, true); }
+  t.used = true; t.list = 0; log(`Gate: ticket #${id} checked in`); toast(`Ticket #${id} is valid. Welcome!`); render();
 }
 function resell(id) {
   const t = S.tickets.find((x) => x.id === id), cap = S.ev.price * S.ev.maxResalePct / 100;
   if (t.used) return toast("Used tickets can't be resold", true);
   const p = parseFloat(prompt(`List ticket #${id} for how many AVAX? (cap ${cap.toFixed(3)})`, (S.ev.price * 3).toFixed(2)));
   if (!p) return;
-  if (p > cap + 1e-9) { log(`⛔ Resale of #${id} at ${p} AVAX rejected by contract (cap ${cap.toFixed(3)})`); return toast(`Rejected: above the ${S.ev.maxResalePct}% resale cap`, true); }
-  t.list = p; log(`🏷 Ticket #${id} listed at ${p} AVAX`); render();
+  if (p > cap + 1e-9) { log(`Resale of #${id} at ${p} AVAX rejected by contract (cap ${cap.toFixed(3)})`); return toast(`Rejected: above the ${S.ev.maxResalePct}% resale cap`, true); }
+  t.list = p; log(`Ticket #${id} listed at ${p} AVAX`); render();
 }
 function returnTicket(id) {
   const i = S.tickets.findIndex((x) => x.id === id), t = S.tickets[i], d = S.drawn;
   if (t.used) return toast("Already used", true);
-  S.tickets.splice(i, 1); log(`↩️ Ticket #${id} returned and burned; ${short(t.owner)} refunded ${S.ev.price} AVAX`);
+  S.tickets.splice(i, 1); log(`Ticket #${id} returned and burned; ${short(t.owner)} refunded ${S.ev.price} AVAX`);
   const next = d.order[d.cursor];
-  if (next) { d.cursor++; const nid = d.nextId++; S.tickets.push({ id: nid, owner: next, used: false, list: 0 }); log(`⏫ Waitlist: ${short(next)} promoted, NFT #${nid} minted`); toast(`Waitlist #1 promoted`); }
+  if (next) { d.cursor++; const nid = d.nextId++; S.tickets.push({ id: nid, owner: next, used: false, list: 0 }); log(`Waitlist: ${short(next)} promoted, NFT #${nid} minted`); toast(`Waitlist #1 promoted`); }
   render();
 }
 
@@ -214,14 +214,14 @@ $("#verifyBtn").onclick = () => {
   const out = $("#verifyOut");
   try {
     const okCommit = ethers.keccak256(seed) === commit.toLowerCase();
-    let html = `<p>${okCommit ? "✅" : "❌"} The revealed secret ${okCommit ? "matches" : "does NOT match"} the fingerprint published before anyone signed up, so the organizer could not change it.</p>`;
+    let html = `<p>${okCommit ? "" : ""} The revealed secret ${okCommit ? "matches" : "does NOT match"} the fingerprint published before anyone signed up, so the organizer could not change it.</p>`;
     if (S.drawn) {
       const r = runDraw(seed, randao, S.entrants, S.ev.capacity);
       const same = r.winners.join() === S.drawn.winners.join();
-      html += `<p>${same ? "✅" : "❌"} Your browser redid the draw on its own and got ${same ? "exactly the same" : "a DIFFERENT"} ${r.winners.length} winners.</p><p class="mono muted">randomness = ${r.randomness}</p>`;
+      html += `<p>${same ? "" : ""} Your browser redid the draw on its own and got ${same ? "exactly the same" : "a DIFFERENT"} ${r.winners.length} winners.</p><p class="mono muted">randomness = ${r.randomness}</p>`;
     }
     out.innerHTML = html;
-  } catch (e) { out.innerHTML = `<p>❌ ${e.message}</p>`; }
+  } catch (e) { out.innerHTML = `<p>${e.message}</p>`; }
 };
 
 // ================= CHAIN MODE (Fuji) =================
@@ -239,7 +239,7 @@ $("#cDeploy").onclick = async () => {
     CONTRACT_ADDRESS = await c.getAddress();
     try { localStorage.setItem("ticketalot_contract", CONTRACT_ADDRESS); } catch {}
     contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
-    $("#chainInfo").innerHTML += `<br>✅ Deployed at <a target="_blank" href="https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}"><span class="mono">${CONTRACT_ADDRESS}</span></a>`;
+    $("#chainInfo").innerHTML += `<br>Deployed at <a target="_blank" href="https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}"><span class="mono">${CONTRACT_ADDRESS}</span></a>`;
     toast("TicketALot deployed on Fuji!");
   } catch (e) { toast(e.shortMessage || e.message, true); }
 };
@@ -259,7 +259,7 @@ $("#connect").onclick = async () => {
   } catch (e) { toast(e.shortMessage || e.message, true); }
 };
 const need = () => { if (!contract) { toast("Connect a wallet and set CONTRACT_ADDRESS first", true); return false; } return true; };
-const tx = async (label, fn) => { try { const t = await fn(); toast(label + ": pending…"); const r = await t.wait(); $("#chainLog").innerHTML = `<li>${label} ✅ <a target="_blank" href="https://testnet.snowtrace.io/tx/${r.hash}">${short(r.hash)}</a></li>` + $("#chainLog").innerHTML; return r; } catch (e) { toast(e.shortMessage || e.reason || e.message, true); } };
+const tx = async (label, fn) => { try { const t = await fn(); toast(label + ": pending…"); const r = await t.wait(); $("#chainLog").innerHTML = `<li>${label} <a target="_blank" href="https://testnet.snowtrace.io/tx/${r.hash}">${short(r.hash)}</a></li>` + $("#chainLog").innerHTML; return r; } catch (e) { toast(e.shortMessage || e.reason || e.message, true); } };
 
 $("#cCreate").onclick = async () => {
   if (!need()) return;
@@ -280,7 +280,7 @@ $("#cView").onclick = async () => {
   const order = await contract.getOrder(id), ents = await contract.getEntrants(id);
   const drawn = Number(e.phase) === 1, ok = drawn && ethers.keccak256(e.seed) === e.seedCommit;
   $("#chainView").innerHTML = `<b>${e.name}</b> · cap ${e.capacity} · ${ethers.formatEther(e.price)} AVAX · ${ents.length} registered · ${drawn ? "Drawn" : "Registration open"}<br>
-    commit <span class="mono">${e.seedCommit}</span><br>${drawn ? `${ok ? "✅" : "❌"} seed matches commitment · randomness <span class="mono">${e.randomness}</span><br>Winners: ${order.slice(0, Number(e.capacity)).map(short).join(", ") || "—"}` : ""}`;
+    commit <span class="mono">${e.seedCommit}</span><br>${drawn ? `${ok ? "" : ""} seed matches commitment · randomness <span class="mono">${e.randomness}</span><br>Winners: ${order.slice(0, Number(e.capacity)).map(short).join(", ") || "—"}` : ""}`;
 };
 
 // ================= TABS =================
@@ -293,12 +293,12 @@ document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { $
 let verified = false;
 function guide() {
   const myTicket = S.tickets.find((t) => t.owner === S.me);
-  const g = !S.ev ? { step: 1, t: "<b>Step 1: describe what you're giving away.</b><br><span class='muted'>Pick an example or type your own, and the AI sets it up.</span>", b: "✨ Set it up for me", go: "create", act: () => $("#agentGo").click() }
-    : !S.entrants.length ? { step: 2, t: "<b>Step 2: get people to sign up.</b><br><span class='muted'>Add a test crowd (it includes some bots) so you can see the AI catch them.</span>", b: "👥 Add test crowd", go: "entries", act: () => { $("#simReg").click(); if (!S.me) $("#selfReg").click(); } }
-    : !S.drawn ? { step: 2, t: `<b>Step 3: run the fair draw.</b><br><span class='muted'>${S.entrants.filter((e) => e.flagged).length} suspicious entries are excluded. Untick any you think are real people first.</span>`, b: "🎲 Run the fair draw", go: "entries", act: () => $("#drawBtn").click() }
-    : curTab !== "tickets" && !verified && curTab !== "verify" ? { step: 3, t: `<b>The draw is done!</b> ${myTicket ? "🎉 <span class='warn'>You won a ticket.</span>" : S.me ? "You're on the waitlist this time." : ""}<br><span class='muted'>Next, see the QR tickets and try the entry gate.</span>`, b: "🎟 See tickets", go: "results", act: () => showTab("tickets") }
-    : !verified ? { step: 4, t: "<b>Step 5: prove the draw was fair.</b><br><span class='muted'>Anyone can redo the draw and check that they get the same winners.</span>", b: "🔍 Check fairness", go: "tickets", act: () => { showTab("verify"); $("#verifyBtn").click(); } }
-    : { step: 6, t: "<b>✅ All done. The draw was verified as fair.</b><br><span class='muted'>Ready for the real thing? Run it on the Avalanche Fuji blockchain.</span>", b: "⛓ Go live on Fuji", go: "verify", act: () => showTab("chain") };
+  const g = !S.ev ? { step: 1, t: "<b>Step 1: describe what you're giving away.</b><br><span class='muted'>Pick an example or type your own, and the AI sets it up.</span>", b: "Set it up for me", go: "create", act: () => $("#agentGo").click() }
+    : !S.entrants.length ? { step: 2, t: "<b>Step 2: get people to sign up.</b><br><span class='muted'>Add a test crowd (it includes some bots) so you can see the AI catch them.</span>", b: "Add test crowd", go: "entries", act: () => { $("#simReg").click(); if (!S.me) $("#selfReg").click(); } }
+    : !S.drawn ? { step: 2, t: `<b>Step 3: run the fair draw.</b><br><span class='muted'>${S.entrants.filter((e) => e.flagged).length} suspicious entries are excluded. Untick any you think are real people first.</span>`, b: "Run the fair draw", go: "entries", act: () => $("#drawBtn").click() }
+    : curTab !== "tickets" && !verified && curTab !== "verify" ? { step: 3, t: `<b>The draw is done!</b> ${myTicket ? "<span class='warn'>You won a ticket.</span>" : S.me ? "You're on the waitlist this time." : ""}<br><span class='muted'>Next, see the QR tickets and try the entry gate.</span>`, b: "See tickets", go: "results", act: () => showTab("tickets") }
+    : !verified ? { step: 4, t: "<b>Step 5: prove the draw was fair.</b><br><span class='muted'>Anyone can redo the draw and check that they get the same winners.</span>", b: "Check fairness", go: "tickets", act: () => { showTab("verify"); $("#verifyBtn").click(); } }
+    : { step: 6, t: "<b>All done. The draw was verified as fair.</b><br><span class='muted'>Ready for the real thing? Run it on the Avalanche Fuji blockchain.</span>", b: "Go live on Fuji", go: "verify", act: () => showTab("chain") };
   $("#guideTxt").innerHTML = g.t; $("#guideBtn").textContent = g.b; $("#guideBtn").onclick = g.act;
   const map = { create: 1, entries: 2, results: 3, tickets: 4, verify: 5 };
   document.querySelectorAll(".step").forEach((s) => { const n = map[s.dataset.go]; s.classList.toggle("done", n < g.step || (n === 5 && verified)); s.classList.toggle("on", s.dataset.go === curTab); });
@@ -317,7 +317,31 @@ showTab = function (id) {
   if (id === "attend") renderAttend();
   if (id === "gate") renderGate();
   if (id === "wallet") renderWallet();
+  renderFlow(id);
 };
+
+// ================= GUIDED FLOW: every page has Back / Next =================
+const FLOW = [
+  ["home", "Welcome", "What Ticket-a-Lot does"],
+  ["wallet", "Set up wallet", "Get ready to take part"],
+  ["create", "Create the event", "Organizer describes the drop"],
+  ["entries", "Collect entries", "People enter, AI flags bots"],
+  ["attend", "Your entry", "See it as an attendee"],
+  ["results", "Draw results", "Winners and waitlist"],
+  ["tickets", "Tickets", "QR tickets, resale, returns"],
+  ["gate", "Entry gate", "Check people in"],
+  ["verify", "Check fairness", "Prove the draw was fair"],
+  ["chain", "Go live", "Run it on Avalanche Fuji"],
+];
+function renderFlow(id) {
+  const i = FLOW.findIndex((f) => f[0] === id), p = FLOW[i - 1], n = FLOW[i + 1];
+  $("#flowNav").innerHTML = (p ? `<button class="ghost" data-flow="${p[0]}"><small>Back</small>${p[1]}</button>` : "") +
+    (n ? `<button class="nx" data-flow="${n[0]}"><small>Next: step ${i + 2} of ${FLOW.length}</small>${n[1]}</button>` : `<button class="nx" data-flow="home"><small>Finished</small>Back to start</button>`);
+  document.querySelectorAll("[data-flow]").forEach((b) => (b.onclick = () => showTab(b.dataset.flow)));
+  document.querySelectorAll(".flowpos").forEach((e) => e.remove());
+  const sec = $("#t-" + id);
+  if (sec && i >= 0) sec.insertAdjacentHTML("afterbegin", `<div class="flowpos">Step ${i + 1} of ${FLOW.length} · ${FLOW[i][2]}</div>`);
+}
 
 // ================= WALLET WALKTHROUGH (RESEARCH.md F5, F7) =================
 const W = { quiz: false, addr: null, chain: null, bal: 0 };
@@ -337,16 +361,16 @@ async function renderWallet() {
   const done = [has, W.quiz, onFuji, funded, funded && W.quiz];
   const cur = done.indexOf(false);
   const steps = [
-    ["Install Core Wallet", has ? "✅ Wallet found in this browser." : "Core is Avalanche's official wallet app. Add it to Chrome (or install it on your phone), then reload this page.",
-      has ? "" : `<a href="https://core.app" target="_blank"><button>Get Core Wallet ↗</button></a> <button class="ghost" onclick="location.reload()">I installed it, check again</button>`],
-    ["Keep your recovery phrase safe", W.quiz ? "✅ You know the golden rule: the recovery phrase is never typed into a website." : "When you create the wallet, Core shows 12–24 secret words. Write them on paper and keep them offline. Quick check:<br><b>A website says “enter your recovery phrase to claim your free ticket”. What do you do?</b>",
+    ["Install Core Wallet", has ? "Wallet found in this browser." : "Core is Avalanche's official wallet app. Add it to Chrome (or install it on your phone), then reload this page.",
+      has ? "" : `<a href="https://core.app" target="_blank"><button>Get Core Wallet </button></a> <button class="ghost" onclick="location.reload()">I installed it, check again</button>`],
+    ["Keep your recovery phrase safe", W.quiz ? "You know the golden rule: the recovery phrase is never typed into a website." : "When you create the wallet, Core shows 12–24 secret words. Write them on paper and keep them offline. Quick check:<br><b>A website says “enter your recovery phrase to claim your free ticket”. What do you do?</b>",
       W.quiz ? "" : `<button class="ghost" id="q1">Type it in</button> <button class="ghost" id="q2">Close the site, it's a scam</button>`],
-    ["Connect and switch to Fuji", onFuji ? `✅ Connected as <span class="mono">${short(W.addr)}</span> on Fuji, the free practice network.` : W.addr ? "Connected, but you're on a different network. One tap switches you to Fuji." : "Connect lets this site see your address (not your money). Your wallet will ask you to approve.",
+    ["Connect and switch to Fuji", onFuji ? `Connected as <span class="mono">${short(W.addr)}</span> on Fuji, the free practice network.` : W.addr ? "Connected, but you're on a different network. One tap switches you to Fuji." : "Connect lets this site see your address (not your money). Your wallet will ask you to approve.",
       onFuji ? "" : `<button id="wConnect">${W.addr ? "Switch to Fuji" : "Connect wallet"}</button>`],
-    ["Get free test AVAX", funded ? `✅ You have ${W.bal.toFixed(3)} test AVAX. That's enough for hundreds of entries.` : "Fuji AVAX is free practice money. Open the faucet, paste your address and request some. It arrives in a few seconds.",
-      funded ? "" : `<a href="https://build.avax.network/console/primary-network/faucet" target="_blank"><button>Open faucet ↗</button></a> ${W.addr ? `<button class="ghost" id="wCopy">Copy my address</button>` : ""} <button class="ghost" id="wRe">Check again</button>`],
-    ["You're ready!", done[4] ? "🎉 All set. Every action shows a confirm screen in Core: check the amount, then tap Confirm." : "Finish the steps above.",
-      done[4] ? `<button data-go3="attend">🙋 Enter a draw</button> <button class="ghost" data-go3="chain">⛓ Use the live contract</button>` : ""],
+    ["Get free test AVAX", funded ? `You have ${W.bal.toFixed(3)} test AVAX. That's enough for hundreds of entries.` : "Fuji AVAX is free practice money. Open the faucet, paste your address and request some. It arrives in a few seconds.",
+      funded ? "" : `<a href="https://build.avax.network/console/primary-network/faucet" target="_blank"><button>Open faucet </button></a> ${W.addr ? `<button class="ghost" id="wCopy">Copy my address</button>` : ""} <button class="ghost" id="wRe">Check again</button>`],
+    ["You're ready!", done[4] ? "All set. Every action shows a confirm screen in Core: check the amount, then tap Confirm." : "Finish the steps above.",
+      done[4] ? `<button data-go3="attend">Enter a draw</button> <button class="ghost" data-go3="chain">Use the live contract</button>` : ""],
   ];
   $("#wSteps").innerHTML = steps.map(([t, p, a], i) => `<div class="wstep ${done[i] ? "done" : i === cur ? "now" : "later"}"><div class="n">${done[i] ? "✓" : i + 1}</div><div><b>${t}</b><p>${p}</p><div class="row">${i === cur || i === 1 || i === 4 ? a : ""}</div></div></div>`).join("");
   const q1 = $("#q1"), q2 = $("#q2");
@@ -366,43 +390,43 @@ function renderAttend() {
   const myT = S.tickets.find((t) => t.owner === S.me), wpos = d && S.me ? d.order.indexOf(S.me) - d.cursor + 1 : 0;
   const stage = !me ? 0 : !d ? 1 : 2;
   const result = !me ? "" : !d ? "" : me.flagged ? "flag" : myT ? "won" : S.myRefunded ? "refunded" : wpos > 0 ? "wait" : "lost";
-  const steps = ["Enter", "Wait for the draw", result === "won" ? "🎉 You won" : result === "wait" ? `Waitlist #${wpos}` : result === "refunded" ? "Refunded" : "Result"];
+  const steps = ["Enter", "Wait for the draw", result === "won" ? "You won" : result === "wait" ? `Waitlist #${wpos}` : result === "refunded" ? "Refunded" : "Result"];
   const msg = {
     "": stage === 0 ? `Entering costs a <b>${ev.price} AVAX deposit</b>. If you don't win, you get all of it back. Entering early doesn't help: everyone in the window has the same chance.` : `You're in! The draw happens when entries close. <b>Your odds right now: ${Math.min(100, Math.round(ev.capacity / Math.max(1, S.entrants.filter((e) => !e.flagged).length) * 100))}%</b>. Nothing to do until then.`,
-    won: `🎉 <b>You got a ticket!</b> Show this QR code at the gate. Can't go? Return it for a full refund and it goes to the next person waiting.`,
+    won: `<b>You got a ticket!</b> Show this QR code at the gate. Can't go? Return it for a full refund and it goes to the next person waiting.`,
     wait: `Not this time, but you're <b>#${wpos} on the waitlist</b>. If a winner returns their ticket, it's yours automatically. Or take your deposit back now.`,
     lost: `Not this time. Your <b>${ev.price} AVAX</b> deposit is waiting for you.`,
-    refunded: `✅ Your ${ev.price} AVAX deposit was returned.`,
+    refunded: `Your ${ev.price} AVAX deposit was returned.`,
     flag: `Your entry was flagged as suspicious, so it wasn't in the draw. Your deposit is refundable. If this is a mistake, contact the organizer.`,
   }[result];
   $("#attendBody").innerHTML = `<div class="card">
     <small class="muted">${ev.kind}</small><h2>${ev.name}</h2>
-    <span class="badge" title="The organizer's wallet created this event on-chain. Fake events can't show this.">✔ Verified organizer · ${short(S.orgAddr || (S.orgAddr = randAddr()))}</span>
+    <span class="badge" title="The organizer's wallet created this event on-chain. Fake events can't show this.">Verified organizer · ${short(S.orgAddr || (S.orgAddr = randAddr()))}</span>
     <p class="muted">${ev.capacity} spots · ${S.entrants.length} people entered · resale capped at ${ev.maxResalePct}% of the price</p>
     <div class="track">${steps.map((s, i) => `<div class="${i < stage || (i === 2 && d && me) ? "done" : i === stage ? "now" : ""}">${i + 1}. ${s}</div>`).join("")}</div>
     <p>${msg}</p>
     ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random →</a></p>` : ""}
-    ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "✅ Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
+    ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
     <div class="row">
-      ${stage === 0 && !d ? `<button id="aEnter" class="big">🙋 Enter the draw</button>` : ""}
+      ${stage === 0 && !d ? `<button id="aEnter" class="big">Enter the draw</button>` : ""}
       ${stage === 1 ? `<button class="ghost" data-go2="create">See what's happening (organizer view)</button>` : ""}
       ${myT && !myT.used ? `<button class="ghost" id="aReturn">Can't go? Return for refund</button>` : ""}
-      ${d && me && !myT && !S.myRefunded ? `<button id="aRefund">💸 Get my deposit back</button>` : ""}
+      ${d && me && !myT && !S.myRefunded ? `<button id="aRefund">Get my deposit back</button>` : ""}
     </div></div>`;
   if (myT && window.QRCode) new QRCode($("#myqr"), { text: `ticketalot:demo:${myT.id}:${myT.owner}`, width: 140, height: 140 });
   const en = $("#aEnter"); if (en) en.onclick = () => { $("#selfReg").click(); renderAttend(); };
   const rt = $("#aReturn"); if (rt) rt.onclick = () => { if (confirm("Return your ticket? You get a full refund and it goes to the next person on the waitlist.")) { returnTicket(myT.id); S.myRefunded = true; renderAttend(); } };
-  const rf = $("#aRefund"); if (rf) rf.onclick = () => { S.myRefunded = true; log(`💸 ${short(S.me)} claimed their ${ev.price} AVAX refund`); toast("Deposit returned to your wallet"); renderAttend(); };
+  const rf = $("#aRefund"); if (rf) rf.onclick = () => { S.myRefunded = true; log(`${short(S.me)} claimed their ${ev.price} AVAX refund`); toast("Deposit returned to your wallet"); renderAttend(); };
   document.querySelectorAll("[data-go2]").forEach((b) => (b.onclick = () => showTab(b.dataset.go2)));
 }
 
 $("#chkBtn").onclick = () => {
   const id = +$("#chkId").value, t = S.tickets.find((x) => x.id === id), out = $("#chkOut");
   if (!S.ev) return (out.innerHTML = `<p class="muted">No events yet.</p>`);
-  if (!t) return (out.innerHTML = `<div class="gateout bad" style="font-size:18px;padding:20px">⛔ Ticket #${id || "?"} does not exist. Don't pay for it.</div>`);
+  if (!t) return (out.innerHTML = `<div class="gateout bad" style="font-size:18px;padding:20px">Ticket #${id || "?"} does not exist. Don't pay for it.</div>`);
   const cap = (S.ev.price * S.ev.maxResalePct / 100).toFixed(3);
-  out.innerHTML = t.used ? `<div class="gateout bad" style="font-size:18px;padding:20px">⛔ Real ticket, but it has <b>already been used</b>. Don't pay for it.</div>`
-    : `<div class="gateout ok" style="font-size:18px;padding:20px">✅ Genuine ticket for ${S.ev.name}, not used yet.</div><p class="muted">Owner: <span class="mono">${short(t.owner)}</span>. Only buy it through Ticket-a-Lot resale. The maximum price is <b>${cap} AVAX</b>. Anyone asking for more is breaking the rules, and the transfer would be refused.</p>`;
+  out.innerHTML = t.used ? `<div class="gateout bad" style="font-size:18px;padding:20px">Real ticket, but it has <b>already been used</b>. Don't pay for it.</div>`
+    : `<div class="gateout ok" style="font-size:18px;padding:20px">Genuine ticket for ${S.ev.name}, not used yet.</div><p class="muted">Owner: <span class="mono">${short(t.owner)}</span>. Only buy it through Ticket-a-Lot resale. The maximum price is <b>${cap} AVAX</b>. Anyone asking for more is breaking the rules, and the transfer would be refused.</p>`;
 };
 
 let gate = { ok: 0, bad: 0 };
@@ -414,9 +438,9 @@ function renderGate() {
 }
 const gateCheck = () => {
   const id = +$("#gateId").value, t = S.tickets.find((x) => x.id === id), o = $("#gateOut");
-  if (!t) { gate.bad++; o.className = "gateout bad"; o.innerHTML = `⛔ DENIED<br><small>Ticket #${id || "?"} doesn't exist (fake)</small>`; }
-  else if (t.used) { gate.bad++; o.className = "gateout bad"; o.innerHTML = `⛔ DENIED<br><small>Ticket #${id} was already used</small>`; log(`⛔ Gate: ticket #${id} rejected (already used)`); }
-  else { t.used = true; t.list = 0; gate.ok++; o.className = "gateout ok"; o.innerHTML = `✅ WELCOME<br><small>Ticket #${id} · ${short(t.owner)}</small>`; log(`🚪 Gate: ticket #${id} checked in`); render(); }
+  if (!t) { gate.bad++; o.className = "gateout bad"; o.innerHTML = `DENIED<br><small>Ticket #${id || "?"} doesn't exist (fake)</small>`; }
+  else if (t.used) { gate.bad++; o.className = "gateout bad"; o.innerHTML = `DENIED<br><small>Ticket #${id} was already used</small>`; log(`Gate: ticket #${id} rejected (already used)`); }
+  else { t.used = true; t.list = 0; gate.ok++; o.className = "gateout ok"; o.innerHTML = `WELCOME<br><small>Ticket #${id} · ${short(t.owner)}</small>`; log(`Gate: ticket #${id} checked in`); render(); }
   $("#gateId").value = ""; $("#gateId").focus(); renderGate();
 };
 $("#gateBtn").onclick = gateCheck;
