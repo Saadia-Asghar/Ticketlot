@@ -158,3 +158,14 @@ Reddit (r/pakistan) threads and Discord servers did not show up in web search, s
 | Proof of attendance and fan loyalty | [AMT Lab: NFT ticketing & POAP](https://amt-lab.org/blog/2025/3/ninghong-nft-ticketing-amp-poap-enhancing-audience-engagement-in-art-institutions), [Ticket Fairy: NFT ticketing](https://www.ticketfairy.com/blog/nft-ticketing-for-festivals-hype-or-game-changer-for-admissions) | Ticket becomes an attendance collectible after check-in; loyalty count |
 | Nobody can check if a lottery was fair | Rounds 2–3 (F4, F6) | Public, recomputable draw on Avalanche |
 New page: **Why us** (benefits + side-by-side comparison). Roadmap from this round: organizer-set resale royalty (contested in the market, so optional), perks for returning fans.
+
+---
+
+## Round 7: UX clean-up rules
+| Rule | Source | Applied |
+|---|---|---|
+| Show the most important options first; reveal specialised ones on request (progressive disclosure) | [Jakob Nielsen](https://jakobnielsenphd.substack.com/p/progressive-disclosure), [IxDF](https://ixdf.org/encyclopedia/progressive_disclosure.html) | Organizer form: basics first; ticket rules, templates and sharing in named sections |
+| Depth of UI depends on the user's role | [arc42: progressive disclosure](https://quality.arc42.org/approaches/progressive-disclosure) | Nav shows 1–4 items per persona; organizer step bar only for organizers |
+| More choices = slower decisions (Hick's law) | [UX Tigers](https://uxtigers.com/post/progressive-disclosure) | Header cut from ~15 controls to logo + persona nav + one Menu |
+| Don't hide daily tasks; label "more" controls specifically | [UXPin](https://www.uxpin.com/studio/wp-json/wp/v2/posts/41489) | Main actions stay visible; expanders say what's inside |
+| Fewer words, more visuals | — | Hero illustration, 3 choices, 3-step strip; long explanations moved to Why us |
