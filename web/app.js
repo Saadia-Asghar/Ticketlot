@@ -508,7 +508,7 @@ $("#tourNext").onclick = () => { if (++tourI >= TOUR.length) endTour(); else dra
 $("#tourSkip").onclick = endTour;
 $("#tourAgain").onclick = () => { $("#help").hidden = true; showTour(); };
 let toured = false; try { toured = localStorage.getItem("ticketalot_toured") === "1"; } catch {}
-if (!toured) setTimeout(showTour, 400);
+// first visit is handled by the onboarding in extras.js
 const _sT = showTab; showTab = function (id) { _sT(id); if (!$("#help").hidden) openHelp(); };
 
 // ================= LANGUAGE: English / Urdu (RESEARCH.md round 4) =================
