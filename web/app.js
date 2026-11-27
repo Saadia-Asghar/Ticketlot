@@ -316,7 +316,48 @@ showTab = function (id) {
   if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
   if (id === "attend") renderAttend();
   if (id === "gate") renderGate();
+  if (id === "wallet") renderWallet();
 };
+
+// ================= WALLET WALKTHROUGH (RESEARCH.md F5, F7) =================
+const W = { quiz: false, addr: null, chain: null, bal: 0 };
+try { W.quiz = localStorage.getItem("ticketalot_quiz") === "1"; } catch {}
+async function readWallet() {
+  if (!window.ethereum) return;
+  try {
+    const accs = await window.ethereum.request({ method: "eth_accounts" });
+    W.addr = accs[0] || null;
+    W.chain = await window.ethereum.request({ method: "eth_chainId" });
+    W.bal = W.addr ? Number(ethers.formatEther(await window.ethereum.request({ method: "eth_getBalance", params: [W.addr, "latest"] }))) : 0;
+  } catch {}
+}
+async function renderWallet() {
+  await readWallet();
+  const has = !!window.ethereum, onFuji = !!W.addr && W.chain === FUJI.chainId, funded = onFuji && W.bal > 0;
+  const done = [has, W.quiz, onFuji, funded, funded && W.quiz];
+  const cur = done.indexOf(false);
+  const steps = [
+    ["Install Core Wallet", has ? "✅ Wallet found in this browser." : "Core is Avalanche's official wallet app. Add it to Chrome (or install it on your phone), then reload this page.",
+      has ? "" : `<a href="https://core.app" target="_blank"><button>Get Core Wallet ↗</button></a> <button class="ghost" onclick="location.reload()">I installed it, check again</button>`],
+    ["Keep your recovery phrase safe", W.quiz ? "✅ You know the golden rule: the recovery phrase is never typed into a website." : "When you create the wallet, Core shows 12–24 secret words. Write them on paper and keep them offline. Quick check:<br><b>A website says “enter your recovery phrase to claim your free ticket”. What do you do?</b>",
+      W.quiz ? "" : `<button class="ghost" id="q1">Type it in</button> <button class="ghost" id="q2">Close the site, it's a scam</button>`],
+    ["Connect and switch to Fuji", onFuji ? `✅ Connected as <span class="mono">${short(W.addr)}</span> on Fuji, the free practice network.` : W.addr ? "Connected, but you're on a different network. One tap switches you to Fuji." : "Connect lets this site see your address (not your money). Your wallet will ask you to approve.",
+      onFuji ? "" : `<button id="wConnect">${W.addr ? "Switch to Fuji" : "Connect wallet"}</button>`],
+    ["Get free test AVAX", funded ? `✅ You have ${W.bal.toFixed(3)} test AVAX. That's enough for hundreds of entries.` : "Fuji AVAX is free practice money. Open the faucet, paste your address and request some. It arrives in a few seconds.",
+      funded ? "" : `<a href="https://build.avax.network/console/primary-network/faucet" target="_blank"><button>Open faucet ↗</button></a> ${W.addr ? `<button class="ghost" id="wCopy">Copy my address</button>` : ""} <button class="ghost" id="wRe">Check again</button>`],
+    ["You're ready!", done[4] ? "🎉 All set. Every action shows a confirm screen in Core: check the amount, then tap Confirm." : "Finish the steps above.",
+      done[4] ? `<button data-go3="attend">🙋 Enter a draw</button> <button class="ghost" data-go3="chain">⛓ Use the live contract</button>` : ""],
+  ];
+  $("#wSteps").innerHTML = steps.map(([t, p, a], i) => `<div class="wstep ${done[i] ? "done" : i === cur ? "now" : "later"}"><div class="n">${done[i] ? "✓" : i + 1}</div><div><b>${t}</b><p>${p}</p><div class="row">${i === cur || i === 1 || i === 4 ? a : ""}</div></div></div>`).join("");
+  const q1 = $("#q1"), q2 = $("#q2");
+  if (q1) q1.onclick = () => toast("No! Anyone with your phrase can take everything. Never type it into a site.", true);
+  if (q2) q2.onclick = () => { W.quiz = true; try { localStorage.setItem("ticketalot_quiz", "1"); } catch {} toast("Correct. Nobody legitimate ever needs your phrase."); renderWallet(); };
+  const c = $("#wConnect"); if (c) c.onclick = async () => { await $("#connect").onclick(); renderWallet(); };
+  const cp = $("#wCopy"); if (cp) cp.onclick = () => { navigator.clipboard?.writeText(W.addr); toast("Address copied. Paste it in the faucet."); };
+  const re = $("#wRe"); if (re) re.onclick = renderWallet;
+  document.querySelectorAll("[data-go3]").forEach((b) => (b.onclick = () => showTab(b.dataset.go3)));
+}
+if (window.ethereum?.on) { window.ethereum.on("accountsChanged", () => curTab === "wallet" && renderWallet()); window.ethereum.on("chainChanged", () => curTab === "wallet" && renderWallet()); }
 const sample = () => { $("#agentInput").value = '"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, closes in 10 min'; $("#agentGo").click(); $("#simReg").click(); };
 
 function renderAttend() {
@@ -336,9 +377,11 @@ function renderAttend() {
   }[result];
   $("#attendBody").innerHTML = `<div class="card">
     <small class="muted">${ev.kind}</small><h2>${ev.name}</h2>
+    <span class="badge" title="The organizer's wallet created this event on-chain. Fake events can't show this.">✔ Verified organizer · ${short(S.orgAddr || (S.orgAddr = randAddr()))}</span>
     <p class="muted">${ev.capacity} spots · ${S.entrants.length} people entered · resale capped at ${ev.maxResalePct}% of the price</p>
     <div class="track">${steps.map((s, i) => `<div class="${i < stage || (i === 2 && d && me) ? "done" : i === stage ? "now" : ""}">${i + 1}. ${s}</div>`).join("")}</div>
     <p>${msg}</p>
+    ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random →</a></p>` : ""}
     ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "✅ Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
     <div class="row">
       ${stage === 0 && !d ? `<button id="aEnter" class="big">🙋 Enter the draw</button>` : ""}

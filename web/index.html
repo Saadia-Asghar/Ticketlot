@@ -60,6 +60,13 @@ a{color:#ff7a7b}
 .myticket{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.myticket .qr{padding:8px}
 .gateout{margin:18px 0;border-radius:16px;padding:40px 20px;text-align:center;font-size:26px;font-weight:800;background:#1f1f2b}
 .gateout.ok{background:#14532d;color:#bbf7d0}.gateout.bad{background:#7f1d1d;color:#fecaca}
+.scam ul{margin:0;padding-left:20px;color:var(--mut)}.scam li{margin:4px 0}.scam b{color:var(--txt)}
+.badge{display:inline-block;background:#123d26;color:#86efac;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.wstep{display:flex;gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.wstep .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:800}
+.wstep.done{border-color:#1e6b3d}.wstep.done .n{background:var(--ok);color:#000}.wstep.now{border-color:var(--red);background:#1d1419}.wstep.now .n{background:var(--red)}
+.wstep.later{opacity:.5}.wstep p{margin:4px 0;color:var(--mut)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.gloss div{background:#0f0f15;border-radius:10px;padding:10px}.gloss b{display:block}.gloss span{color:var(--mut);font-size:13px}
 .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
 @media(max-width:600px){header{padding:12px 16px}.step small{display:none}}
 </style>
@@ -71,6 +78,7 @@ a{color:#ff7a7b}
   <div class="topnav">
     <button class="ghost" data-go="home">Home</button>
     <button class="ghost" data-go="attend">🙋 Attend</button>
+    <button class="ghost" data-go="wallet">👛 Wallet setup</button>
     <button class="ghost" data-go="create">🛠 Organize</button>
     <button class="ghost" data-go="gate">🚪 Gate</button>
     <button class="ghost" data-go="verify">🔍 Verify</button>
@@ -85,6 +93,7 @@ a{color:#ff7a7b}
       <p>Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
       <div class="persona">
         <button class="pcard" data-go="attend"><span>🙋</span><b>I want a ticket</b><small>Enter a draw, track your status, check if a ticket is real</small></button>
+        <button class="pcard" data-go="wallet"><span>👛</span><b>New to crypto?</b><small>Set up a wallet in 3 minutes with a step-by-step guide</small></button>
         <button class="pcard" data-go="create"><span>🛠</span><b>I'm organizing</b><small>Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
         <button class="pcard" data-go="gate"><span>🚪</span><b>I'm at the gate</b><small>Scan tickets with a clear yes or no, see how many are inside</small></button>
         <button class="pcard" data-go="verify"><span>🔍</span><b>I want proof</b><small>Check for yourself that the draw wasn't rigged</small></button>
@@ -104,6 +113,38 @@ a{color:#ff7a7b}
       <p class="lead">Someone selling you a ticket on WhatsApp or Facebook? Check the ticket number before you pay.</p>
       <div class="row"><input id="chkId" type="number" placeholder="Ticket #, e.g. 7" style="max-width:200px"><button id="chkBtn">Check ticket</button></div>
       <div id="chkOut" style="margin-top:10px"></div>
+    </div>
+    <div class="card scam">
+      <h3>🚩 Scam warning signs</h3>
+      <ul>
+        <li><b>A screenshot is not a ticket.</b> Real tickets live in the owner's wallet. Check the number above.</li>
+        <li>The seller moves you to <b>WhatsApp or Telegram</b> and wants payment first by bank transfer or Easypaisa.</li>
+        <li>They send their <b>ID card</b> "to prove they're real". Scammers do this all the time.</li>
+        <li>The price is <b>above the resale cap</b>. Ticket-a-Lot would refuse that transfer anyway.</li>
+        <li>The event has no <b>✔ Verified organizer</b> badge.</li>
+        <li>Anyone asking for your <b>wallet recovery phrase</b>. Nobody legitimate ever needs it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="t-wallet">
+    <div class="card">
+      <h2>👛 Set up your wallet in 5 steps</h2>
+      <p class="lead">A wallet is your ticket holder: an app that keeps your tickets and deposits. Takes about 3 minutes. It's free, and this guide checks each step for you.</p>
+      <div id="wSteps"></div>
+      <div class="row"><button class="ghost" data-go="attend">Skip: practise without a wallet</button></div>
+    </div>
+    <div class="card">
+      <h3>📖 Words you'll see, in plain English</h3>
+      <div class="gloss">
+        <div><b>Wallet</b><span>An app (Core) that holds your tickets and money. Like a JazzCash app for the blockchain.</span></div>
+        <div><b>Recovery phrase</b><span>12–24 secret words that restore your wallet. Write them on paper. <b>Never</b> type them into a website or share them.</span></div>
+        <div><b>AVAX</b><span>Avalanche's currency. On Fuji (the practice network) it's free test money from the faucet.</span></div>
+        <div><b>Fuji</b><span>Avalanche's practice network. Same technology, no real money.</span></div>
+        <div><b>Gas fee</b><span>A tiny fee paid to the network for each action. Entering a draw on Fuji costs about 0.001 test AVAX, which is free.</span></div>
+        <div><b>NFT ticket</b><span>A ticket that only exists once and can't be copied or photoshopped.</span></div>
+        <div><b>Approve / Sign</b><span>Your wallet asks "do you allow this?". Read the amount before you tap Confirm.</span></div>
+      </div>
     </div>
   </section>
 

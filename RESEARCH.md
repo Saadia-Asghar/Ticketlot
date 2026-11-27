@@ -36,3 +36,25 @@ Desk research done on 27 Nov 2026 (news, surveys, industry write-ups). Not inter
 3. Would you trust a lottery more than first-come-first-served? Why or why not?
 4. Would you install a wallet app to get a ticket? What would stop you?
 5. Organizers: how do you check tickets at the gate today?
+
+---
+
+## Round 2: community research (Reddit, fan forums, scam advisories)
+
+Note: Discord servers are private and not searchable, so they couldn't be researched online. Ask in the Avalanche and GDGoC Discords at BASECAMP instead (questions above). Web search also surfaced few raw Reddit threads, so most evidence here is from articles that quote fans' Reddit and Twitter posts.
+
+| # | Finding | Evidence |
+|---|---|---|
+| F6 | "Verified Fan" lotteries feel unfair when they're opaque: missing access codes, "you're no longer verified" account errors, no explanation of who got in | [NBC](https://www.nbcnews.com/pop-culture/ticketmaster-says-verified-fan-registration-doesnt-measure-fandom-fans-rcna81187), [PiunikaWeb](https://piunikaweb.com/2023/02/07/ticketmaster-verified-fan-program-not-working-despite-getting-email/), [404 Media](https://www.404media.co/why-scalpers-can-get-olivia-rodrigo-tickets-and-fans-cannot/), fans' Reddit post quoted by [TicketNews](https://www.ticketnews.com/2019/10/taylor-swift-fans-presale-tickets-lover-fests/) |
+| F7 | First-time wallet users struggle with the recovery phrase, phishing sites asking for it, gas fees and being on the wrong network. Most losses come from phishing and rushed approvals, not hacks | [MetaMask support](https://support.metamask.io/privacy-and-security/basic-safety-and-security-tips-for-metamask), [Consensys](https://consensys.io/blog/metamask-secret-seed-phrase-and-password-management), [CoinGecko](https://www.coingecko.com/buzz/complete-beginners-guide-to-metamask) |
+| F8 | Ticket scams follow one pattern: a listing on social media, then the chat moves to WhatsApp/Telegram, a "proof" screenshot or ID is sent, payment is made in advance. Fake events have no verifiable organizer | [Singapore Police](https://www.police.gov.sg/media-hub/news/2024/20240202_police_advisory_on_scams_involving_the_sale_of_concert_tickets), [The Quint](https://www.thequint.com/news/webqoof/in-person-scam-where-scammers-make-you-book-concert-and-event-tickets-and-disappear), [Daily Pakistan: IBA fake tickets, Bahawalpur fake concert](https://en.dailypakistan.com.pk/?p=196853) |
+
+### New features from round 2
+| Feature | Finding |
+|---|---|
+| **Wallet walkthrough** page: 5 steps with live checks (wallet detected → recovery-phrase safety check → on Fuji → has test AVAX → ready), a plain-words glossary, and a "practice without a wallet" exit | F5, F7 |
+| Recovery-phrase **safety quiz** before continuing ("Would you ever type your phrase into a website?") | F7 |
+| Gas explained in rupees: a draw entry on Fuji costs a fraction of a rupee in test AVAX, which is free | F7 |
+| **Verified organizer** badge with the organizer's wallet, on every event | F8 |
+| **Scam warning signs** box next to the ticket checker: "a screenshot is not a ticket" | F8 |
+| "Why didn't I win?" links straight to the fairness check, so a loss is explained | F6 |
