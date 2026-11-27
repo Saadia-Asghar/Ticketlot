@@ -6,6 +6,8 @@ AI-assisted, verifiably fair ticketing and allocation on Avalanche. Built for BA
 - `web/`: demo mode (no wallet needed) + live mode on Fuji via Core Wallet
 - `PLAN.md`: full plan, architecture, deployment steps, demo script
 - `RESEARCH.md`: user research, personas, and how they shaped each page
+- `SETUP.md`: Supabase login and roles, Vercel hosting, Fuji contract
+- `supabase/schema.sql`: database tables, roles and security rules
 
 ## Run locally
 ```
