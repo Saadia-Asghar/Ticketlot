@@ -220,3 +220,41 @@ create policy "organizers own update"  on public.organizers for update using (us
 alter table public.events add column if not exists sale_mode     text not null default 'draw' check (sale_mode in ('draw','direct','rsvp'));
 alter table public.events add column if not exists refund_bps    int  not null default 10000;
 alter table public.events add column if not exists gifts_allowed boolean not null default true;
+
+-- =====================================================================
+-- v4: gate team requests, reviewed per event by the organizer (safe to re-run)
+-- =====================================================================
+create table if not exists public.team_requests (
+  event_id   bigint not null references public.events(id) on delete cascade,
+  user_id    uuid   not null references auth.users(id) on delete cascade,
+  name       text,
+  email      text,
+  status     text not null default 'pending' check (status in ('pending','approved','rejected','removed')),
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  primary key (event_id, user_id)
+);
+alter table public.team_requests enable row level security;
+drop policy if exists "ask to join gate team" on public.team_requests;
+drop policy if exists "see own or as admin"   on public.team_requests;
+drop policy if exists "withdraw own request"  on public.team_requests;
+create policy "ask to join gate team" on public.team_requests for insert to authenticated with check (user_id = auth.uid() and status = 'pending');
+create policy "see own or as admin"   on public.team_requests for select using (user_id = auth.uid() or public.role_in(event_id) = 'admin');
+create policy "withdraw own request"  on public.team_requests for delete using (user_id = auth.uid());
+
+-- Organizer decision: approve (joins the gate team), reject, or remove an existing member.
+create or replace function public.review_team_request(e bigint, uid uuid, decision text)
+returns text language plpgsql security definer set search_path = public as $$
+begin
+  if public.role_in(e) is distinct from 'admin' then raise exception 'Only this event''s admins can manage its gate team'; end if;
+  if decision not in ('approved','rejected','removed') then raise exception 'Unknown decision'; end if;
+  insert into public.team_requests (event_id, user_id, status, reviewed_at) values (e, uid, decision, now())
+    on conflict (event_id, user_id) do update set status = excluded.status, reviewed_at = now();
+  if decision = 'approved' then
+    insert into public.event_members (event_id, user_id, role) values (e, uid, 'volunteer')
+      on conflict (event_id, user_id) do update set role = 'volunteer';
+  else
+    delete from public.event_members where event_id = e and user_id = uid and role = 'volunteer';
+  end if;
+  return decision;
+end $$;

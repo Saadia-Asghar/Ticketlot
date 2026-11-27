@@ -133,3 +133,37 @@ tikiForPage = function (id) {
 
 // ---------- start ----------
 setMode(MODE); showTab(curTab);
+
+// ---------- 8. Home: "How it works for you" — workflow per persona ----------
+const FLOWS = {
+  attendee: { label: "I want tickets", color: "#e84142", cta: ["Browse events", "explore", "attendee"], steps: [
+    ["Pick an event", "Filter by your interests and city.", "M8 6h32v36H8z M14 14h20 M14 22h20 M14 30h12"],
+    ["Enter in seconds", "Name, email, done. No wallet needed.", "M10 24h28 M28 14l10 10-10 10"],
+    ["Fair draw", "Bots filtered. Everyone gets the same chance.", "M24 6a18 18 0 1 0 .1 0 M24 14v10l7 5"],
+    ["Get your result", "QR ticket, waitlist spot, or a full refund.", "M8 12h32v24H8z M16 20h4v4h-4z M24 20h8 M24 28h8"],
+    ["Walk in", "Scan once at the gate. Keep it as a collectible.", "M12 40V10l20-4v38 M32 24h6"]] },
+  organizer: { label: "I organize events", color: "#7c3aed", cta: ["Create an event", "create", "organizer"], steps: [
+    ["Describe it", "One sentence. Tiki fills in seats, price and rules.", "M8 10h32 M8 20h32 M8 30h20 M34 30l6 6"],
+    ["Pick the rules", "Fair draw or tickets, refund policy, who can enter.", "M10 14h28 M10 24h28 M10 34h28 M18 10v8 M30 20v8 M22 30v8"],
+    ["Share it", "Ready-made WhatsApp text and Instagram cards.", "M34 10a5 5 0 1 0 .1 0 M14 24a5 5 0 1 0 .1 0 M34 38a5 5 0 1 0 .1 0 M18 22l12-8 M18 26l12 8"],
+    ["Run the draw", "Bots flagged, winners picked, proof published.", "M24 6a18 18 0 1 0 .1 0 M16 24l6 6 10-12"],
+    ["Get paid", "Withdraw sales right after the draw.", "M8 16h32v20H8z M8 22h32 M30 30h4"]] },
+  volunteer: { label: "I work the gate", color: "#0d9488", cta: ["Open the gate", "gate", "volunteer"], steps: [
+    ["Sign in", "Your admin adds you to the gate team.", "M24 8a8 8 0 1 0 .1 0 M10 40c2-8 26-8 28 0"],
+    ["Scan or type", "Enter the ticket number from the QR.", "M8 8h10v10H8z M30 8h10v10H30z M8 30h10v10H8z M30 30h4v4"],
+    ["Green or red", "Green: let them in. Red: the reason is shown.", "M24 6a18 18 0 1 0 .1 0 M16 24l6 6 10-12"],
+    ["Watch the count", "See how full the venue is, live.", "M8 38V26 M18 38V18 M28 38V22 M38 38V10"]] },
+};
+function renderFlows(active) {
+  const host = document.getElementById("howFlows"); if (!host) return;
+  const f = FLOWS[active];
+  host.innerHTML = `<div class="ftabs" role="tablist">${Object.entries(FLOWS).map(([k, v]) => `<button role="tab" aria-selected="${k === active}" class="${k === active ? "on" : ""}" data-flowtab="${k}" style="--c:${v.color}">${v.label}</button>`).join("")}</div>
+    <ol class="fsteps" style="--c:${f.color}">${f.steps.map(([t, d, icon], i) => `<li style="--i:${i}"><div class="ficon"><svg viewBox="0 0 48 48"><path d="${icon}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${i + 1}</span></div><b>${t}</b><small>${d}</small></li>`).join("")}</ol>
+    <div class="row" style="justify-content:center"><button class="big" id="flowCta" style="background:${f.color}">${f.cta[0]}</button></div>`;
+  host.querySelectorAll("[data-flowtab]").forEach((b) => (b.onclick = () => renderFlows(b.dataset.flowtab)));
+  document.getElementById("flowCta").onclick = () => { setMode(f.cta[2]); showTab(f.cta[1] === "create" && A.role === "admin" ? "dash" : f.cta[1]); };
+}
+const strip = document.querySelector("#t-home .steps3");
+const howHTML = `<div class="card how"><h2 style="text-align:center">How it works for you</h2><div id="howFlows"></div></div>`;
+if (strip) strip.outerHTML = howHTML; else document.querySelector("#t-home .hero")?.insertAdjacentHTML("afterend", howHTML);
+renderFlows({ organizer: "organizer", volunteer: "volunteer" }[MODE] || "attendee");

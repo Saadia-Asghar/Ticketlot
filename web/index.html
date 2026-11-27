@@ -222,6 +222,23 @@ details.adv{border:1px solid var(--line);border-radius:12px;padding:0 14px;margi
 .advbody{display:flex;flex-direction:column;gap:6px}
 body[data-mode=all] #orgChrome,body[data-mode=attendee] #orgChrome,body[data-mode=volunteer] #orgChrome{display:none}
 .guide{margin-bottom:22px}.stats{margin-bottom:22px}
+
+.how{background:linear-gradient(180deg,#15151d,#101016)}
+.ftabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 24px}
+.ftabs button{background:#0f0f15;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:10px 18px}
+.ftabs button.on{color:#fff;border-color:var(--c);background:color-mix(in srgb,var(--c) 25%,#0f0f15)}
+.fsteps{list-style:none;padding:0;margin:0 0 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;position:relative;max-height:none;overflow:visible}
+.fsteps li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;animation:rise .5s ease both;animation-delay:calc(var(--i)*90ms)}
+.ficon{position:relative;width:72px;height:72px;border-radius:22px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--c),#1b1b24);box-shadow:0 10px 24px color-mix(in srgb,var(--c) 35%,transparent)}
+.ficon svg{width:38px;height:38px}.ficon span{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#fff;color:#111;font-size:12px;font-weight:800;display:grid;place-items:center}
+.fsteps b{font-size:15px}.fsteps small{color:var(--mut);font-size:13px;max-width:170px}
+@media(min-width:760px){.fsteps li:not(:last-child)::after{content:"";position:absolute;}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fsteps li{animation:none}}
+
+.reqlist{margin-top:12px}.req{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.pill.pending{background:#3a2f10;color:#fcd34d}.pill.approved{background:#123d26;color:#86efac}.pill.rejected,.pill.removed{background:#3b1215;color:#fca5a5}
+#teamBox h4{margin:14px 0 4px;font-size:14px;color:var(--mut)}hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 </style>
 </head>
 <body>

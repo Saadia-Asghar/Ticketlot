@@ -206,3 +206,90 @@ obRender = function () {
   document.querySelectorAll("[data-obint]").forEach((b) => (b.onclick = () => { const s = new Set(myInterests()); s.has(b.dataset.obint) ? s.delete(b.dataset.obint) : s.add(b.dataset.obint); setTaste([...s]); b.classList.toggle("on"); }));
   document.getElementById("obCity").onchange = (e) => { cityFilter = e.target.value; setTaste(null, cityFilter); };
 };
+
+// ================= GATE TEAM: workers request access per event, organizers approve / reject / remove =================
+const TR_KEY = "ticketalot_team_requests";              // local fallback: { eventKey: [{uid,name,email,status,at}] }
+const trLocal = () => { try { return JSON.parse(localStorage.getItem(TR_KEY) || "{}"); } catch { return {}; } };
+const trSave = (o) => { try { localStorage.setItem(TR_KEY, JSON.stringify(o)); } catch {} };
+const evKey = (e) => (e?.dbId ? "db" + e.dbId : "n:" + (e?.name || ""));
+const STATUS_LABEL = { pending: "Waiting for approval", approved: "Approved", rejected: "Rejected", removed: "Removed by organizer" };
+const myUid = () => A.user?.id || "local:" + ((getMe().email || A.profile?.email || "me").toLowerCase());
+
+// Gate page is open to everyone in gate mode: people without access see the request form instead of the scanner.
+delete PAGE_ROLE.gate;
+document.getElementById("t-gate")?.insertAdjacentHTML("afterbegin", `<div class="card" id="joinGate"></div>`);
+const canScan = () => A.role === "admin" || A.role === "volunteer";
+async function myRequests() {
+  if (sb && A.user?.id) { const { data } = await sb.from("team_requests").select("event_id,status").eq("user_id", A.user.id); return (data || []).map((r) => ({ key: "db" + r.event_id, status: r.status })); }
+  const out = []; for (const [k, list] of Object.entries(trLocal())) { const mine = list.find((x) => x.uid === myUid()); if (mine) out.push({ key: k, status: mine.status }); } return out;
+}
+async function renderJoinGate() {
+  const box = document.getElementById("joinGate"); if (!box) return;
+  const scanner = box.nextElementSibling; if (scanner) scanner.hidden = !canScan();
+  const reqs = await myRequests();
+  const nameOf = (k) => EVENTS.find((e) => evKey(e) === k)?.name || (k.startsWith("db") ? "Event #" + k.slice(2) : k.slice(2));
+  const approved = reqs.filter((r) => r.status === "approved");
+  box.innerHTML = `<h2>${canScan() ? "Your gate teams" : "Join an event's gate team"}</h2>
+    <p class="lead">${canScan() ? "You can check tickets in below." : "Pick the event you're helping at. Its organizer approves you, then the scanner unlocks."}</p>
+    <div class="row"><select id="jgEvent">${EVENTS.map((e) => `<option value="${evKey(e)}">${esc2(e.name)}</option>`).join("")}</select><button id="jgAsk">Request access</button></div>
+    ${reqs.length ? `<div class="reqlist">${reqs.map((r) => `<div class="req"><b>${esc2(nameOf(r.key))}</b><span class="pill ${r.status}">${STATUS_LABEL[r.status]}</span></div>`).join("")}</div>` : ""}
+    ${!A.user ? `<p class="muted small">Sign in first (Menu, then account) so the organizer knows who you are.</p>` : ""}`;
+  document.getElementById("jgAsk").onclick = requestAccess;
+  if (approved.length && !canScan()) { A.role = "volunteer"; if (!A.user?.id && A.profile) { A.profile.role = "volunteer"; saveDemo(); } paintUser(); renderJoinGate(); }
+  else if (!approved.length && A.role === "volunteer" && reqs.some((r) => r.status === "removed")) { A.role = null; if (!A.user?.id && A.profile) { A.profile.role = null; saveDemo(); } paintUser(); renderJoinGate(); toast("You were removed from this event's gate team", true); }
+}
+async function requestAccess() {
+  if (!A.user) { toast("Sign in first so the organizer can see who you are", true); return showTab("login"); }
+  const key = document.getElementById("jgEvent").value, ev = EVENTS.find((e) => evKey(e) === key);
+  const name = A.profile?.name || getMe().name || "Volunteer", email = A.profile?.email || getMe().email || "";
+  if (sb && A.user.id && ev?.dbId) {
+    const { error } = await sb.from("team_requests").insert({ event_id: ev.dbId, user_id: A.user.id, name, email });
+    if (error?.code === "23505") return toast("You've already asked to join this event's team", true);
+    if (error) return toast(error.message, true);
+  } else {
+    const all = trLocal(); all[key] = all[key] || [];
+    if (all[key].some((x) => x.uid === myUid())) return toast("You've already asked to join this event's team", true);
+    all[key].push({ uid: myUid(), name, email, status: "pending", at: Date.now() }); trSave(all);
+  }
+  toast(`Request sent to the organizer of ${ev?.name || "this event"}`); renderJoinGate();
+}
+
+// Organizer: review requests per event inside the Team card
+async function teamRequestsFor(key, dbId) {
+  if (sb && A.user?.id && dbId) { const { data } = await sb.from("team_requests").select("user_id,name,email,status,created_at").eq("event_id", dbId).order("created_at"); return (data || []).map((r) => ({ uid: r.user_id, name: r.name, email: r.email, status: r.status })); }
+  return trLocal()[key] || [];
+}
+async function decide(key, dbId, uid, decision) {
+  if (sb && A.user?.id && dbId && !String(uid).startsWith("local:")) {
+    const { error } = await sb.rpc("review_team_request", { e: dbId, uid, decision }); if (error) return toast(error.message, true);
+  } else { const all = trLocal(); const r = (all[key] || []).find((x) => x.uid === uid); if (r) { r.status = decision; trSave(all); } }
+  toast({ approved: "Approved: they can now scan tickets for this event", rejected: "Request rejected", removed: "Removed from the gate team" }[decision]); renderTeamRequests();
+}
+async function renderTeamRequests() {
+  const host = document.getElementById("teamReqs"); if (!host) return;
+  const mine = EVENTS.filter((e) => e.mine || (S.ev && e.name === S.ev.name));
+  if (S.ev && !mine.some((e) => e.name === S.ev.name)) mine.unshift({ name: S.ev.name, dbId: A.eventId || null });
+  if (!mine.length) { host.innerHTML = `<p class="muted">Create an event first. Gate workers then ask to join it here.</p>`; return; }
+  const sel = host.dataset.sel || evKey(mine[0]), ev = mine.find((e) => evKey(e) === sel) || mine[0], key = evKey(ev), dbId = ev.dbId || (ev.name === S.ev?.name ? A.eventId : null);
+  const list = await teamRequestsFor(key, dbId);
+  const pend = list.filter((r) => r.status === "pending"), team = list.filter((r) => r.status === "approved"), past = list.filter((r) => r.status === "rejected" || r.status === "removed");
+  const row = (r, btns) => `<div class="req"><div><b>${esc2(r.name || "Volunteer")}</b><br><small class="muted">${esc2(r.email || "")}</small></div><div class="row" style="margin:0">${btns}</div></div>`;
+  host.innerHTML = `<div class="row" style="margin-top:0"><label>Event</label><select id="trEvent">${mine.map((e) => `<option value="${evKey(e)}" ${evKey(e) === key ? "selected" : ""}>${esc2(e.name)}</option>`).join("")}</select></div>
+    <h4>Waiting for approval (${pend.length})</h4>${pend.length ? pend.map((r) => row(r, `<button data-dec="approved" data-uid="${r.uid}">Approve</button><button class="ghost" data-dec="rejected" data-uid="${r.uid}">Reject</button>`)).join("") : `<p class="muted small">No requests right now.</p>`}
+    <h4>Gate team (${team.length})</h4>${team.length ? team.map((r) => row(r, `<button class="ghost" data-dec="removed" data-uid="${r.uid}">Remove</button>`)).join("") : `<p class="muted small">Nobody approved yet.</p>`}
+    ${past.length ? `<details class="adv"><summary>Rejected or removed (${past.length})</summary>${past.map((r) => row(r, `<span class="pill ${r.status}">${STATUS_LABEL[r.status]}</span><button class="ghost" data-dec="approved" data-uid="${r.uid}">Approve after all</button>`)).join("")}</details>` : ""}`;
+  document.getElementById("trEvent").onchange = (e) => { host.dataset.sel = e.target.value; renderTeamRequests(); };
+  host.querySelectorAll("[data-dec]").forEach((b) => (b.onclick = () => { if (b.dataset.dec === "removed" && !confirm("Remove this person from the gate team? They can no longer scan tickets for this event.")) return; decide(key, dbId, b.dataset.uid, b.dataset.dec); }));
+}
+const _rTeam = renderTeam;
+renderTeam = async function () {
+  await _rTeam();
+  const box = document.getElementById("teamBox"); if (!box || A.role !== "admin") return;
+  if (!document.getElementById("teamReqs")) box.insertAdjacentHTML("afterbegin", `<h3>Gate team requests</h3><p class="muted" style="margin-top:0">Gate workers ask to join a specific event. Approve, reject or remove them per event.</p><div id="teamReqs"></div><hr class="sep">`);
+  renderTeamRequests();
+};
+const _showGT = showTab;
+showTab = function (id) { _showGT(id); if (curTab === "gate") renderJoinGate(); if (curTab === "dash" || curTab === "create") renderTeam(); };
+document.querySelector("#t-dash .dashgrid")?.insertAdjacentHTML("afterend", `<div class="card" id="dashTeam"><h3>Gate team</h3><p class="muted">Approve or remove gate workers for each of your events.</p><button class="ghost" id="dashTeamGo">Manage gate team</button></div>`);
+document.getElementById("dashTeamGo")?.addEventListener("click", () => { showTab("create"); setTimeout(() => document.getElementById("teamBox")?.scrollIntoView({ behavior: "smooth" }), 200); });
+TIKI_TIPS.gate.unshift("New here? Pick your event and request access. The organizer approves you.");
