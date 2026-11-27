@@ -49,6 +49,21 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:12px}
+.evcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:var(--txt);padding:0;font-weight:400}
+.evcard:hover{transform:translateY(-2px);border-color:var(--c,var(--red))}
+.cover{height:140px;background:var(--bgc);background-size:cover;background-position:center;position:relative;display:flex;align-items:flex-end;padding:12px}
+.cover .ttl{font-size:22px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);max-width:90%}
+.cover .tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
+.cover .st{position:absolute;top:10px;right:10px;background:var(--c,var(--red));color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.evbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px}.evbody b{font-size:16px}.evbody .m{color:var(--mut);font-size:13px}
+.evbody .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.evbody .ft span{font-weight:700}
+.evbody .go{background:var(--c,var(--red));color:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+.editor{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,340px);gap:18px}@media(max-width:700px){.editor{grid-template-columns:1fr}}
+.eform{display:flex;flex-direction:column;gap:6px}
+.upload{background:var(--red);color:#fff;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:14px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatches button{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}.swatches button.on{border-color:#fff}
+.banner{border-radius:14px;margin:-4px 0 14px}.cover.banner{height:170px}
 .rolechip{color:var(--gold);font-weight:600}
 .topnav button.locked{opacity:.55}.topnav button.locked::after{content:" (team)";font-size:11px;color:var(--mut)}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.roles div{background:#0f0f15;border:1px solid var(--line);border-radius:10px;padding:12px;opacity:.6}
@@ -102,6 +117,7 @@ html[lang=ur] .pcard{text-align:right}
   <span class="sp"></span>
   <div class="topnav">
     <button class="ghost" data-go="home" data-ur="ہوم">Home</button>
+    <button class="ghost" data-go="explore">Events</button>
     <button class="ghost" data-go="attend" data-ur="ٹکٹ لیں">Attend</button>
     <button class="ghost" data-go="wallet" data-ur="والیٹ سیٹ اپ">Wallet setup</button>
     <button class="ghost" data-go="create" data-ur="ایونٹ بنائیں">Organize</button>
@@ -163,6 +179,15 @@ html[lang=ur] .pcard{text-align:right}
       <details><summary>How do I know the draw wasn't rigged?</summary><p>The organizer locks in a secret before sign-ups open and reveals it at the draw. Anyone can redo the draw on the Verify page and get the same winners.</p></details>
       <details><summary>I won but can't go. What now?</summary><p>Return the ticket for a full refund. It goes straight to the next person on the waitlist. You can also resell it, but only up to the price cap.</p></details>
       <details><summary>Someone is selling me a ticket on WhatsApp. Is it safe?</summary><p>Check the ticket number on the Attend page first, and read the scam warning signs. A screenshot is never a ticket.</p></details>
+    </div>
+  </section>
+
+  <section id="t-explore">
+    <div class="card">
+      <h2>Upcoming draws</h2>
+      <p class="lead">Pick an event and enter its fair draw. Speed doesn't matter: everyone who enters before it closes has the same chance.</p>
+      <div class="chips" id="catChips"></div>
+      <div class="evgrid" id="evGrid"></div>
     </div>
   </section>
 
@@ -245,6 +270,22 @@ html[lang=ur] .pcard{text-align:right}
       </div>
       <div class="row"><button id="agentGo" class="big">Set it up for me</button></div>
       <div id="agentOut"></div>
+    </div>
+    <div class="card" id="cardEditor" hidden>
+      <h2>Make your event card</h2>
+      <p class="lead">This is what people see on the Events page. Changes show in the preview straight away.</p>
+      <div class="editor">
+        <div class="eform">
+          <label>Cover image (JPG or PNG)</label>
+          <div class="row" style="margin-top:4px"><label class="upload"><input type="file" id="eImg" accept="image/*" hidden>Upload image</label><button class="ghost" id="eImgClear">Remove image</button></div>
+          <label>Card colour</label><div class="swatches" id="eColors"></div>
+          <label>Short tagline</label><input type="text" id="eTag" maxlength="80" placeholder="e.g. Hands-on intro to building on Avalanche">
+          <div class="enter" style="max-width:none"><div><label>Date & time</label><input type="text" id="eDate" placeholder="Sat 28 Nov, 6:00 PM"></div><div><label>Venue</label><input type="text" id="eVenue" placeholder="GIKI Auditorium"></div></div>
+          <label>Category</label><select id="eCat"><option>Event tickets</option><option>Workshop seats</option><option>Product drop</option><option>VIP experience</option><option>Sponsor giveaway</option></select>
+          <div class="row"><button id="ePublish">Publish to Events page</button></div>
+        </div>
+        <div><label>Preview</label><div id="ePreview"></div></div>
+      </div>
     </div>
     <div class="card" id="teamBox"></div>
   </section>

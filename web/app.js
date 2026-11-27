@@ -328,6 +328,7 @@ showTab = function (id) {
 // ================= GUIDED FLOW: every page has Back / Next =================
 const FLOW = [
   ["home", "Welcome", "What Ticket-a-Lot does"],
+  ["explore", "Browse events", "Find a draw to enter"],
   ["wallet", "Set up wallet", "Get ready to take part"],
   ["create", "Create the event", "Organizer describes the drop"],
   ["entries", "Collect entries", "People enter, AI flags bots"],
@@ -405,7 +406,7 @@ function renderAttend() {
     flag: `Your entry was flagged as suspicious, so it wasn't in the draw. Your deposit is refundable. If this is a mistake, contact the organizer.`,
   }[result];
   $("#attendBody").innerHTML = `<div class="card">
-    <small class="muted">${ev.kind}</small><h2>${ev.name}</h2>
+    ${coverHTML(ev, "banner")}<small class="muted">${esc2(ev.kind)}${ev.date ? " · " + esc2(ev.date) : ""}${ev.venue ? " · " + esc2(ev.venue) : ""}</small><h2>${esc2(ev.name)}</h2>${ev.tagline ? `<p class="muted">${esc2(ev.tagline)}</p>` : ""}
     <span class="badge" title="The organizer's wallet created this event on-chain. Fake events can't show this.">Verified organizer · ${short(S.orgAddr || (S.orgAddr = randAddr()))}</span>
     <p class="muted">${ev.capacity} spots · ${S.entrants.length} people entered · resale capped at ${ev.maxResalePct}% of the price</p>
     <div class="track">${steps.map((s, i) => `<div class="${i < stage || (i === 2 && d && me) ? "done" : i === stage ? "now" : ""}">${i + 1}. ${s}</div>`).join("")}</div>
@@ -519,6 +520,80 @@ function applyLang() {
 }
 $("#langBtn").onclick = () => { LANG = LANG === "ur" ? "en" : "ur"; try { localStorage.setItem("ticketalot_lang", LANG); } catch {} applyLang(); };
 applyLang();
+
+// ================= EVENTS GALLERY + CARD CUSTOMIZER =================
+function esc2(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const COLORS = ["#e84142", "#7c3aed", "#2563eb", "#0d9488", "#16a34a", "#d97706", "#db2777", "#334155"];
+// Sample events so the page isn't empty. Covers are drawn with CSS unless an image is uploaded.
+const EVENTS = [
+  { name: "GIKI Avalanche Tech Talk", kind: "Event tickets", capacity: 20, price: 0.1, maxResalePct: 110, minutes: 10, date: "Sat 28 Nov, 6:00 PM", venue: "GIKI Auditorium", tagline: "How Avalanche powers real apps", color: "#e84142", entered: 143 },
+  { name: "Solidity Workshop", kind: "Workshop seats", capacity: 15, price: 0.05, maxResalePct: 100, minutes: 30, date: "Sun 29 Nov, 11:00 AM", venue: "FCSE Lab 3", tagline: "Write and deploy your first contract on Fuji", color: "#2563eb", entered: 61 },
+  { name: "BASECAMP Hoodie Drop", kind: "Product drop", capacity: 30, price: 0.5, maxResalePct: 120, minutes: 15, date: "Online · closes Fri", venue: "Pickup at GIKI", tagline: "Limited-run hoodies, one per person", color: "#7c3aed", entered: 212 },
+  { name: "Campus Music Night", kind: "Event tickets", capacity: 300, price: 0.3, maxResalePct: 110, minutes: 60, date: "Fri 4 Dec, 8:00 PM", venue: "GIKI Sports Complex", tagline: "Open-air concert with student bands", color: "#d97706", entered: 1290 },
+  { name: "Meet the Speakers", kind: "VIP experience", capacity: 5, price: 0.2, maxResalePct: 100, minutes: 60, date: "Sat 28 Nov, 1:00 PM", venue: "Faculty Club", tagline: "Lunch with the BASECAMP mentors", color: "#0d9488", entered: 88 },
+  { name: "Sponsor Giveaway: Hardware Wallets", kind: "Sponsor giveaway", capacity: 10, price: 0, maxResalePct: 100, minutes: 120, date: "Draw on Sat 28 Nov", venue: "Online", tagline: "Free entry, 10 winners", color: "#16a34a", entered: 534 },
+];
+let catFilter = "All";
+function coverHTML(ev, extra = "") {
+  const c = ev.color || "#e84142";
+  const bg = ev.img ? `url(${ev.img})` : `radial-gradient(circle at 85% 15%, ${c}cc, transparent 55%), linear-gradient(135deg, ${c}, #111118 85%)`;
+  return `<div class="cover ${extra}" style="--bgc:${bg};--c:${c}"><span class="tag">${esc2(ev.kind)}</span>${extra ? "" : `<span class="st">${ev.capacity} spots</span>`}${ev.img ? "" : `<div class="ttl">${esc2(ev.name)}</div>`}</div>`;
+}
+function cardHTML(ev, i) {
+  const odds = ev.entered ? Math.min(100, Math.round((ev.capacity / ev.entered) * 100)) : 100;
+  return `<button class="evcard" data-ev="${i}" style="--c:${ev.color || "#e84142"}">${coverHTML(ev)}
+    <div class="evbody"><b>${esc2(ev.name)}</b><span class="m">${esc2(ev.date || "Date to be announced")} · ${esc2(ev.venue || "Venue TBA")}</span>
+    ${ev.tagline ? `<span class="m">${esc2(ev.tagline)}</span>` : ""}
+    <div class="ft"><span>${ev.price ? ev.price + " AVAX" : "Free"}${ev.price ? pkr(ev.price) : ""}</span><span class="m">${ev.entered || 0} entered · ${odds}% odds</span><span class="go">Enter</span></div></div></button>`;
+}
+function renderExplore() {
+  const cats = ["All", ...new Set(EVENTS.map((e) => e.kind))];
+  $("#catChips").innerHTML = cats.map((c) => `<button class="chip" data-cat="${esc2(c)}" style="${c === catFilter ? "border-color:var(--red)" : ""}">${esc2(c)}</button>`).join("");
+  document.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { catFilter = b.dataset.cat; renderExplore(); }));
+  $("#evGrid").innerHTML = EVENTS.map((e, i) => (catFilter === "All" || e.kind === catFilter ? cardHTML(e, i) : "")).join("");
+  document.querySelectorAll("#evGrid [data-ev]").forEach((b) => (b.onclick = () => openEvent(EVENTS[+b.dataset.ev])));
+}
+function openEvent(e) {
+  if (S.ev && S.ev.name === e.name) return showTab("attend");
+  const seed = ethers.hexlify(ethers.randomBytes(32));
+  S.ev = { ...e, seed, commit: ethers.keccak256(seed) }; S.entrants = []; S.drawn = null; S.tickets = []; S.myRefunded = false; S.notify = false;
+  S.entrants.push(...genEntrants(Math.min(60, Math.max(10, Math.round((e.entered || 40) / 10))))); scoreRisk(S.entrants);
+  render(); showTab("attend");
+}
+
+// Organizer customizer
+const paintPreview = () => { $("#ePreview").innerHTML = `<div class="evgrid" style="grid-template-columns:1fr;margin-top:4px">${cardHTML({ ...S.ev, entered: S.entrants.length }, -1)}</div>`; };
+function renderEditor() {
+  const ev = S.ev; if (!ev) return;
+  $("#cardEditor").hidden = false;
+  ev.color = ev.color || COLORS[0];
+  $("#eColors").innerHTML = COLORS.map((c) => `<button style="background:${c}" data-col="${c}" class="${c === ev.color ? "on" : ""}" title="${c}"></button>`).join("");
+  document.querySelectorAll("[data-col]").forEach((b) => (b.onclick = () => { ev.color = b.dataset.col; renderEditor(); }));
+  $("#eTag").value = ev.tagline || ""; $("#eDate").value = ev.date || ""; $("#eVenue").value = ev.venue || ""; $("#eCat").value = ev.kind;
+  paintPreview();
+}
+[["eTag", "tagline"], ["eDate", "date"], ["eVenue", "venue"]].forEach(([id, k]) => $("#" + id).addEventListener("input", () => { S.ev[k] = $("#" + id).value.slice(0, 80); paintPreview(); }));
+$("#eCat").onchange = () => { S.ev.kind = $("#eCat").value; renderEditor(); };
+$("#eImg").onchange = () => {
+  const f = $("#eImg").files[0]; if (!f) return;
+  if (!f.type.startsWith("image/")) return toast("Pick an image file (JPG or PNG)", true);
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { // shrink to 900px wide so the page stays fast
+    const w = Math.min(900, img.width), c = document.createElement("canvas"); c.width = w; c.height = Math.round(img.height * (w / img.width));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); S.ev.img = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(url); renderEditor(); toast("Cover image added");
+  };
+  img.onerror = () => toast("That image couldn't be read", true); img.src = url;
+};
+$("#eImgClear").onclick = () => { delete S.ev.img; $("#eImg").value = ""; renderEditor(); };
+$("#ePublish").onclick = () => {
+  const i = EVENTS.findIndex((e) => e.name === S.ev.name);
+  const card = { name: S.ev.name, kind: S.ev.kind, capacity: S.ev.capacity, price: S.ev.price, maxResalePct: S.ev.maxResalePct, minutes: S.ev.minutes, date: S.ev.date, venue: S.ev.venue, tagline: S.ev.tagline, color: S.ev.color, img: S.ev.img, entered: S.entrants.length };
+  if (i >= 0) EVENTS[i] = card; else EVENTS.unshift(card);
+  toast("Published. It's now on the Events page."); log(`Event card for <b>${esc2(S.ev.name)}</b> published`);
+};
+$("#agentGo").addEventListener("click", () => setTimeout(renderEditor, 0));
+const _exShow = showTab;
+showTab = function (id) { _exShow(id); if (id === "explore") renderExplore(); if (id === "create" && S.ev) renderEditor(); };
 
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();
