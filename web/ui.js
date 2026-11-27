@@ -167,3 +167,19 @@ const strip = document.querySelector("#t-home .steps3");
 const howHTML = `<div class="card how"><h2 style="text-align:center">How it works for you</h2><div id="howFlows"></div></div>`;
 if (strip) strip.outerHTML = howHTML; else document.querySelector("#t-home .hero")?.insertAdjacentHTML("afterend", howHTML);
 renderFlows({ organizer: "organizer", volunteer: "volunteer" }[MODE] || "attendee");
+
+// ---------- 9. Every pop-up can be closed (×, Esc, or clicking outside) ----------
+function addCloser(overlayId, onClose) {
+  const ov = document.getElementById(overlayId); if (!ov || ov.dataset.closer) return;
+  const box = ov.firstElementChild; if (!box) return;
+  box.style.position = "relative";
+  box.insertAdjacentHTML("afterbegin", `<button class="xclose" aria-label="Close" title="Close">×</button>`);
+  const close = () => { ov.hidden = true; onClose && onClose(); };
+  box.querySelector(".xclose").onclick = close;
+  ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !ov.hidden) close(); });
+  ov.dataset.closer = "1";
+}
+// closing the welcome walkthrough = "just look around" (doesn't pop up again; Menu → Get started reopens it)
+addCloser("onb", () => { try { localStorage.setItem("ticketalot_onboarded", "1"); } catch {} tikiForPage(curTab); });
+addCloser("xfer"); addCloser("studio"); addCloser("tour");
