@@ -1,5 +1,7 @@
 # Ticket-a-Lot 🔺
 
+**Live site:** https://ticketlot.vercel.app
+
 AI-assisted, verifiably fair ticketing and allocation on Avalanche. Built for BASECAMP 2026 (GDGoC GIKI).
 
 - `contracts/TicketALot.sol`: ERC-721 tickets, commit-reveal random draw, escrowed refunds, waitlist, capped resale, single-use check-in

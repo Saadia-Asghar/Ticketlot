@@ -1,11 +1,11 @@
 // ================= CONFIG =================
 // After deploying contracts/TicketALot.sol on Fuji via Remix, paste the address here.
-let CONTRACT_ADDRESS = "";
+let CONTRACT_ADDRESS = (window.TAL_CONFIG || {}).CONTRACT_ADDRESS || "";
 try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("ticketalot_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
   rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
 // Example rate for showing rupee amounts. Fuji AVAX is free test money; update this to the live mainnet rate before a demo.
-const AVAX_PKR = 5000;
+const AVAX_PKR = Number((window.TAL_CONFIG || {}).AVAX_PKR) || 5000;
 const pkr = (avax) => `<span class="pkr">≈ Rs ${Math.round(avax * AVAX_PKR).toLocaleString("en-PK")}</span>`;
 let LANG = "en"; try { LANG = localStorage.getItem("ticketalot_lang") || "en"; } catch {}
 const T = (en, ur) => (LANG === "ur" ? `<span class="ur">${ur}</span>` : en);

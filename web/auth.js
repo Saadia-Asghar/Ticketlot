@@ -1,8 +1,8 @@
 // ================= ACCOUNTS, ROLES, TEAM, WALLET LINK =================
 // Paste these from Supabase → Project Settings → API. The anon key is public by design;
 // row-level security in supabase/schema.sql is what protects the data.
-const SUPABASE_URL = "https://mxnejanxzmjbunodlwmz.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14bmVqYW54em1qYnVub2Rsd216Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTgxMzMsImV4cCI6MjExMTM3NDEzM30.PK4Q8qp_8jP9JbEATDKmtKD8ImllWY-WIMcRj9dBzDI";
+const SUPABASE_URL = (window.TAL_CONFIG || {}).SUPABASE_URL || "https://mxnejanxzmjbunodlwmz.supabase.co";
+const SUPABASE_ANON_KEY = (window.TAL_CONFIG || {}).SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14bmVqYW54em1qYnVub2Rsd216Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTgxMzMsImV4cCI6MjExMTM3NDEzM30.PK4Q8qp_8jP9JbEATDKmtKD8ImllWY-WIMcRj9dBzDI";
 
 // Roles: admin (created the event, or promoted), volunteer (gate team), attendee (everyone else).
 const ROLE_NAME = { admin: "Event admin", volunteer: "Gate volunteer", attendee: "Attendee" };

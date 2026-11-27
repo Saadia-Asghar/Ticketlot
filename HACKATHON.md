@@ -1,5 +1,7 @@
 # BASECAMP 2026 (GDGoC GIKI × Avalanche Team1): win plan for Ticket-a-Lot
 
+**Live demo:** https://ticketlot.vercel.app (put a QR code of this on the slides)
+
 ## The rules, and how we meet them
 | Rule (from the organizers' emails) | Status | Proof to show judges |
 |---|---|---|

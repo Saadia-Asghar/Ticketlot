@@ -39,3 +39,15 @@ Limitation: that check runs in the browser. For production, verify the signature
 ```
 npx http-server web -p 5173
 ```
+
+## Vercel: DONE (https://ticketlot.vercel.app)
+Environment variables (Project → Settings → Environment Variables, type **Config**, Production):
+| Name | Value | Notes |
+|---|---|---|
+| `SUPABASE_URL` | https://mxnejanxzmjbunodlwmz.supabase.co | public |
+| `SUPABASE_ANON_KEY` | the anon public key | public by design; the build refuses a service_role key |
+| `AVAX_PKR` | 5000 | rupee rate for display; update before the demo |
+| `CONTRACT_ADDRESS` | *(add after deploying on Fuji)* | then click Redeploy |
+
+`scripts/gen-config.js` runs as the build command and writes these into `web/config.js`. Values in code are the fallback.
+Supabase Site URL is https://ticketlot.vercel.app, with `http://localhost:5173/**` as an extra redirect.
