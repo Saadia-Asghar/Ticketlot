@@ -71,6 +71,33 @@ const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m
   await reverts(C.draw(4, s2), "not a draw event", "no draw after cancel");
   await (await C.connect(e).claimRefund(4)).wait(); ok(await C.refunded(4, await e.getAddress()), "entrant refunded after cancel");
 
+  console.log("8. security: gate staff, abandoned draws, resale after cancel");
+  await (await C.createEventV2("Gate test", 3, P, 11000, (await now()) + 3600, ethers.ZeroHash, 1, 10000, true)).wait();
+  await (await C.connect(a).buyTicket(5, { value: P })).wait();
+  const t5 = (await C.nextTokenId()) - 1n;
+  await reverts(C.connect(b).checkIn(t5), "not gate staff", "random wallet can't check in");
+  await reverts(C.connect(b).setGateStaff(5, await b.getAddress(), true), "not organizer", "non-organizer can't add gate staff");
+  await (await C.setGateStaff(5, await b.getAddress(), true)).wait();
+  await (await C.connect(b).checkIn(t5)).wait(); ok((await C.tickets(t5)).used, "approved gate staff checked a ticket in");
+  await reverts(C.connect(b).checkIn(t5), "already used", "same ticket twice");
+  await (await C.setGateStaff(5, await b.getAddress(), false)).wait();
+  await (await C.connect(c).buyTicket(5, { value: P })).wait();
+  await reverts(C.connect(b).checkIn((await C.nextTokenId()) - 1n), "not gate staff", "removed staff can't check in");
+  const t5c = (await C.nextTokenId()) - 1n;
+  await (await C.connect(c).listForResale(t5c, P)).wait();
+  await (await C.cancelEvent(5)).wait();
+  await reverts(C.connect(d).buyResale(t5c, { value: P }), "event cancelled", "no resale purchase after cancel");
+  await reverts(C.connect(c).listForResale(t5c, P), "event cancelled", "no new listing after cancel");
+
+  const s6 = ethers.hexlify(ethers.randomBytes(32));
+  await (await C.createEventV2("Abandoned", 1, P, 11000, (await now()) + 600, ethers.keccak256(s6), 0, 10000, true)).wait();
+  await (await C.connect(d).register(6, { value: P })).wait();
+  await reverts(C.connect(d).claimRefund(6), "no refund", "no early refund while the draw is still possible");
+  await provider.send("evm_increaseTime", [600 + 3 * 86400 + 10]); await provider.send("evm_mine", []);
+  await reverts(C.draw(6, s6), "draw window passed", "organizer can't draw after the grace period");
+  { const e6 = await C.events(6); console.log("    debug: now", await now(), "grace end", Number(e6.regDeadline) + 3 * 86400, "phase", e6.phase, "registered", await C.registered(6, await d.getAddress()), "refunded", await C.refunded(6, await d.getAddress()), "count", await C.eventCount(), "name", e6.name); }
+  await (await C.connect(d).claimRefund(6)).wait(); ok(await C.refunded(6, await d.getAddress()), "entrant got deposit back from an abandoned draw");
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((err) => { console.error(err); process.exit(1); });

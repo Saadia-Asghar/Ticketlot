@@ -37,6 +37,11 @@ contract TicketALot is ERC721, ReentrancyGuard {
         uint256 withdrawn;   // organizer withdrawals, owed back if the event is cancelled
     }
     mapping(uint256 => Config) public config;
+    /// Gate team on-chain: staff approved by the organizer can check tickets in.
+    mapping(uint256 => mapping(address => bool)) public gateStaff;
+    /// If the organizer never runs the draw, entrants can take their deposit back this long after entries close.
+    uint256 public constant DRAW_GRACE = 3 days;
+    event GateStaffSet(uint256 indexed eventId, address indexed staff, bool allowed);
     event Configured(uint256 indexed eventId, uint8 mode, uint16 refundBps, bool giftsAllowed);
     event Gifted(uint256 indexed tokenId, address from, address to);
     event Cancelled(uint256 indexed eventId);
@@ -109,6 +114,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
         Event storage e = events[id];
         require(e.phase == Phase.Registration, "already drawn");
         require(config[id].mode == 0 && !config[id].cancelled, "not a draw event");
+        require(block.timestamp <= uint256(e.regDeadline) + DRAW_GRACE, "draw window passed: entrants can claim refunds");
         require(keccak256(abi.encodePacked(seed)) == e.seedCommit, "seed mismatch");
         e.seed = seed;
         e.randomness = keccak256(abi.encodePacked(seed, block.prevrandao));
@@ -127,7 +133,15 @@ contract TicketALot is ERC721, ReentrancyGuard {
         emit Drawn(id, seed, e.randomness, o.length);
     }
 
-    function checkIn(uint256 tokenId) external onlyOrganizer(tickets[tokenId].eventId) {
+    /// @notice Organizer approves or removes a gate worker for one event.
+    function setGateStaff(uint256 id, address staff, bool allowed) external onlyOrganizer(id) {
+        gateStaff[id][staff] = allowed;
+        emit GateStaffSet(id, staff, allowed);
+    }
+
+    function checkIn(uint256 tokenId) external {
+        uint256 eid = tickets[tokenId].eventId;
+        require(msg.sender == events[eid].organizer || gateStaff[eid][msg.sender], "not gate staff");
         require(!tickets[tokenId].used, "already used");
         require(!config[tickets[tokenId].eventId].cancelled, "event cancelled");
         _requireOwned(tokenId);
@@ -186,6 +200,8 @@ contract TicketALot is ERC721, ReentrancyGuard {
         if (config[id].cancelled) {
             // cancelled: everyone who paid gets the full amount back, winners included
             if (won[id][msg.sender]) e.proceeds -= e.price;
+        } else if (e.phase == Phase.Registration && config[id].mode == 0 && block.timestamp > uint256(e.regDeadline) + DRAW_GRACE) {
+            // organizer never ran the draw: deposits must not be stuck forever
         } else {
             require(e.phase == Phase.Drawn && !won[id][msg.sender], "no refund");
         }
@@ -220,6 +236,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     function listForResale(uint256 tokenId, uint256 price) external {
         require(ownerOf(tokenId) == msg.sender && !tickets[tokenId].used, "cannot list");
+        require(!config[tickets[tokenId].eventId].cancelled, "event cancelled");
         Event storage e = events[tickets[tokenId].eventId];
         require(price > 0 && price <= uint256(e.price) * e.maxResaleBps / 10000, "above resale cap");
         tickets[tokenId].listPrice = price;
@@ -229,6 +246,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
     function buyResale(uint256 tokenId) external payable nonReentrant {
         Ticket storage t = tickets[tokenId];
         require(t.listPrice > 0 && msg.value == t.listPrice && !t.used, "not for sale");
+        require(!config[t.eventId].cancelled, "event cancelled");
         address seller = ownerOf(tokenId);
         t.listPrice = 0;
         marketTransfer = true; _transfer(seller, msg.sender, tokenId); marketTransfer = false;
