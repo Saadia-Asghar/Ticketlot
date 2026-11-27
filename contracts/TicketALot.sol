@@ -4,9 +4,9 @@ pragma solidity ^0.8.24;
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @title FairDrop — fair, verifiable allocation of scarce tickets/seats/drops on Avalanche
+/// @title TicketALot — fair, verifiable allocation of scarce tickets/seats/drops on Avalanche
 /// @notice Commit–reveal random draw, escrowed deposits, capped resale, single-use check-in.
-contract FairDrop is ERC721, ReentrancyGuard {
+contract TicketALot is ERC721, ReentrancyGuard {
     enum Phase { Registration, Drawn }
 
     struct Event {
@@ -49,7 +49,7 @@ contract FairDrop is ERC721, ReentrancyGuard {
     event Resold(uint256 indexed tokenId, address from, address to, uint256 price);
     event CheckedIn(uint256 indexed eventId, uint256 indexed tokenId);
 
-    constructor() ERC721("FairDrop Ticket", "FDT") {}
+    constructor() ERC721("Ticket-a-Lot Ticket", "TAL") {}
 
     modifier onlyOrganizer(uint256 id) { require(msg.sender == events[id].organizer, "not organizer"); _; }
 

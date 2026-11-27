@@ -2,88 +2,137 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FairDrop</title>
+<title>Ticket-a-Lot</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0b10;--panel:#15151d;--line:#262633;--txt:#ececf1;--mut:#8b8b9c;--red:#e84142;--ok:#2ecc71}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,sans-serif}
+:root{--bg:#0b0b10;--panel:#15151d;--line:#262633;--txt:#ececf1;--mut:#9a9aab;--red:#e84142;--ok:#2ecc71;--gold:#f5b041}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 Inter,sans-serif}
 header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.logo{font-weight:800;font-size:20px}.logo b{color:var(--red)}.tag{color:var(--mut);font-size:13px}
-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-button{background:var(--red);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:600 14px Inter;cursor:pointer}
-button:hover{filter:brightness(1.1)}button.ghost,nav button{background:transparent;border:1px solid var(--line);color:var(--txt)}
-nav button.on{background:var(--panel);border-color:var(--red)}
-main{max-width:1150px;margin:0 auto;padding:24px 16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
-.hl{border-color:var(--red)}h2{margin:0 0 8px}h3{margin:0 0 8px;font-size:16px}
-textarea,input[type=text],input[type=number]{width:100%;background:#0f0f15;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px;font:14px Inter}
-.mono{font-family:"JetBrains Mono",monospace;font-size:12px;word-break:break-all}.muted{color:var(--mut)}.warn{color:#f5b041}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}.stat div{font-size:22px;font-weight:800}.stat small{color:var(--mut)}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.logo{font-weight:800;font-size:22px}.logo b{color:var(--red)}.tag{color:var(--mut);font-size:13px}
+header .sp{margin-left:auto}
+button{background:var(--red);color:#fff;border:0;border-radius:10px;padding:9px 16px;font:600 14px Inter;cursor:pointer}
+button:hover{filter:brightness(1.1)}button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+button.big{padding:12px 22px;font-size:16px}button:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1150px;margin:0 auto;padding:20px 16px 60px}
+/* stepper */
+.steps{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.step{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--txt);font-weight:400}
+.step b{display:block;font-size:14px}.step small{color:var(--mut)}
+.step .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font-size:12px;font-weight:800;margin-right:6px}
+.step.done .n{background:var(--ok);color:#000}.step.on{border-color:var(--red);background:#1d1419}.step.on .n{background:var(--red)}
+.guide{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,#2a1216,#15151d);border:1px solid var(--red);border-radius:14px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap}
+.guide .txt{flex:1;min-width:240px}.guide .txt b{font-size:17px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{margin:0 0 4px}h3{margin:0 0 8px;font-size:16px}.lead{color:var(--mut);margin:0 0 12px}
+textarea,input[type=text],input[type=number]{width:100%;background:#0f0f15;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font:14px Inter}
+label{font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chip{background:#1f1f2b;border:1px solid var(--line);color:var(--txt);font-weight:400;font-size:13px;padding:6px 10px;border-radius:999px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px;word-break:break-all}.muted{color:var(--mut)}.warn{color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}.stat div{font-size:22px;font-weight:800}.stat small{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--panel)}
 tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width:180px}
 .risk{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;background:hsl(calc(120 - var(--r)*1.2),60%,30%)}
-.scroll{max-height:460px;overflow:auto}
+.scroll{max-height:460px;overflow:auto;margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}ol{margin:0;padding-left:22px;max-height:380px;overflow:auto}
 .promoted{color:var(--ok)}
 .tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .ticket{display:flex;gap:12px;background:linear-gradient(135deg,#1c1c27,#15151d);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:12px}
-.ticket.mine{border-left-color:#f5b041}.ticket.used{opacity:.55;border-left-color:var(--ok)}.ticket button{padding:5px 9px;font-size:12px}
+.ticket.mine{border-left-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.ticket.used{opacity:.55;border-left-color:var(--ok)}.ticket button{padding:5px 9px;font-size:12px}
 .qr{background:#fff;padding:4px;border-radius:6px;height:fit-content}
+.empty{text-align:center;padding:30px;color:var(--mut)}.empty button{margin-top:10px}
 #log{list-style:none;padding:0;margin:0;font-size:13px;max-height:220px;overflow:auto}#log li{padding:4px 0;border-bottom:1px dashed var(--line)}#log span{color:var(--mut)}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw}
+.big-ok{font-size:18px}details summary{cursor:pointer;color:var(--mut);margin:10px 0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+@media(max-width:600px){header{padding:12px 16px}.step small{display:none}}
 </style>
 </head>
 <body>
 <header>
-  <div><div class="logo">Fair<b>Drop</b> 🔺</div><div class="tag">Fair, verifiable allocation on Avalanche</div></div>
-  <nav>
-    <button data-tab="org">🤖 Organizer</button><button data-tab="results">🎲 Results</button>
-    <button data-tab="tickets">🎟 Tickets & Gate</button><button data-tab="verify">🔍 Verify</button><button data-tab="chain">⛓ Fuji</button>
-  </nav>
+  <div><div class="logo">🎟 Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
+  <span class="sp"></span>
+  <button class="ghost" data-go="chain">⛓ Go live on Fuji</button>
   <button id="connect">Connect Core Wallet</button>
 </header>
 <main>
+  <nav class="steps">
+    <button class="step" data-go="create"><span class="n">1</span><b>Create</b><small>Describe your event</small></button>
+    <button class="step" data-go="entries"><span class="n">2</span><b>Entries</b><small>People sign up, AI checks for bots</small></button>
+    <button class="step" data-go="results"><span class="n">3</span><b>Draw</b><small>Random, fair winners</small></button>
+    <button class="step" data-go="tickets"><span class="n">4</span><b>Tickets</b><small>QR tickets & entry gate</small></button>
+    <button class="step" data-go="verify"><span class="n">5</span><b>Check fairness</b><small>Anyone can verify</small></button>
+  </nav>
+
+  <div class="guide"><div class="txt" id="guideTxt"></div><button class="big" id="guideBtn"></button></div>
   <div id="stats" class="stats"></div>
 
-  <section id="t-org">
+  <section id="t-create">
     <div class="card">
-      <h2>Tell the agent what you're allocating</h2>
+      <h2>What are you giving away?</h2>
+      <p class="lead">Describe it in plain words. The AI assistant sets the seats, price and rules for you.</p>
       <textarea id="agentInput" rows="2">"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, registration closes in 10 min</textarea>
-      <div class="row"><button id="agentGo">Configure with AI agent</button><span class="muted">Try: "Hoodie drop, 50 items, 0.5 avax, resale 100%"</span></div>
+      <div class="chips">
+        <span class="muted" style="font-size:13px">Examples:</span>
+        <button class="chip" data-preset='"GIKI Avalanche Tech Talk", 20 seats, 0.1 AVAX, resale max 110%, closes in 10 min'>🎤 Tech talk</button>
+        <button class="chip" data-preset='"Solidity Workshop", 15 seats, 0.05 AVAX, resale 100%, closes in 30 min'>🛠 Workshop seats</button>
+        <button class="chip" data-preset='"BASECAMP Hoodie drop", 30 items, 0.5 AVAX, resale 120%, closes in 15 min'>👕 Merch drop</button>
+        <button class="chip" data-preset='"Meet the speakers VIP", 5 spots, 0.2 AVAX, resale 100%, closes in 60 min'>⭐ VIP experience</button>
+      </div>
+      <div class="row"><button id="agentGo" class="big">✨ Set it up for me</button></div>
       <div id="agentOut"></div>
     </div>
-    <div class="card">
-      <h3>Registrations: the agent scores risk, the organizer decides</h3>
-      <div class="row"><input id="simN" type="number" value="60" style="width:90px"><button id="simReg" class="ghost">Simulate registrants (incl. bots)</button>
-        <button id="selfReg" class="ghost">Register myself</button><button id="drawBtn">🎲 Reveal seed & draw</button></div>
-      <div class="scroll"><table id="regTable"></table></div>
-    </div>
-    <div class="card"><h3>Activity log</h3><ul id="log"></ul></div>
   </section>
 
-  <section id="t-results"><div class="card"><h2>Draw results</h2><div id="results"></div></div></section>
+  <section id="t-entries">
+    <div class="card">
+      <h2>Entries</h2>
+      <p class="lead">Each wallet can enter once and pays a refundable deposit. The AI marks suspicious entries; <b>you</b> make the final call by ticking or unticking.</p>
+      <div class="row">
+        <button id="selfReg">🙋 Enter the draw myself</button>
+        <input id="simN" type="number" value="60" style="width:80px" title="How many fake people to add">
+        <button id="simReg" class="ghost">👥 Add test crowd (with some bots)</button>
+        <span class="sp" style="margin-left:auto"></span>
+        <button id="drawBtn">🎲 Run the fair draw</button>
+      </div>
+      <div class="legend" style="margin-top:10px"><span>🟢 Low risk</span><span>🔴 High risk (50+): excluded and refunded</span><span>☑️ = excluded from draw</span></div>
+      <div class="scroll"><table id="regTable"></table></div>
+    </div>
+    <div class="card"><h3>What's happened so far</h3><ul id="log"></ul></div>
+  </section>
 
-  <section id="t-tickets"><div class="card"><h2>NFT tickets</h2><p class="muted">Each ticket can't be transferred freely. Resale goes through the capped market only, and the QR works once at the gate.</p><div id="tickets" class="tickets"></div></div></section>
+  <section id="t-results"><div class="card"><h2>Draw results</h2><p class="lead">Winners got an NFT ticket. Everyone else is on the waitlist in random order and can take their deposit back.</p><div id="results"></div></div></section>
+
+  <section id="t-tickets"><div class="card"><h2>Tickets & entry gate</h2>
+    <p class="lead">Each ticket has a QR code. <b>Scan at gate</b> lets someone in once; a second scan is refused. Resale is allowed only up to the price cap, and a returned ticket goes to the next person on the waitlist.</p>
+    <div id="tickets" class="tickets"></div></div></section>
 
   <section id="t-verify"><div class="card">
-    <h2>Public verification</h2><p class="muted">Anyone can recompute the draw. No trust in the organizer needed.</p>
-    <label>Revealed seed</label><input type="text" id="vSeed" class="mono">
-    <label>block.prevrandao</label><input type="text" id="vRandao" class="mono">
-    <label>Published commitment</label><input type="text" id="vCommit" class="mono">
-    <div class="row"><button id="verifyBtn">Verify fairness</button></div><div id="verifyOut"></div>
+    <h2>Check that the draw was fair</h2>
+    <p class="lead">Before anyone signed up, the organizer locked in a secret number by publishing its fingerprint. After the draw the number is revealed, so anyone can redo the draw and get the same winners. The organizer can't cheat.</p>
+    <button id="verifyBtn" class="big">🔍 Check it now</button>
+    <div id="verifyOut" style="margin-top:12px"></div>
+    <details><summary>Advanced: the raw values</summary>
+      <label>Revealed secret (seed)</label><input type="text" id="vSeed" class="mono">
+      <label>Blockchain randomness (prevrandao)</label><input type="text" id="vRandao" class="mono">
+      <label>Fingerprint published before sign-up (commitment)</label><input type="text" id="vCommit" class="mono">
+    </details>
   </div></section>
 
   <section id="t-chain"><div class="card">
-    <h2>Live on Avalanche Fuji</h2><div id="chainInfo" class="muted">Connect Core Wallet to use the deployed contract.</div>
-    <div class="row"><button id="cDeploy">🚀 Deploy FairDrop contract to Fuji</button><span class="muted">One-time. Needs ~0.05 test AVAX from the faucet.</span></div>
-    <div class="row"><label>Event ID</label><input id="cId" type="number" value="1" style="width:90px"></div>
-    <label>Seed (generated at creation, needed for the draw)</label><input type="text" id="cSeed" class="mono">
-    <div class="row"><button id="cCreate">Create event (uses agent text)</button><button id="cReg" class="ghost">Register</button>
-      <button id="cDraw" class="ghost">Draw</button><button id="cRefund" class="ghost">Claim refund</button><button id="cView" class="ghost">Read & verify</button></div>
+    <h2>Go live on Avalanche Fuji</h2>
+    <p class="lead">Everything above is a practice run in your browser. Here the same steps happen on the real blockchain.</p>
+    <ol class="muted" style="max-height:none;margin-bottom:10px"><li>Install <a href="https://core.app" target="_blank">Core Wallet</a> and get free test AVAX from the <a href="https://build.avax.network/console/primary-network/faucet" target="_blank">faucet</a>.</li><li>Click <b>Connect Core Wallet</b>, then <b>Deploy</b> (one time only).</li><li>Create an event, register, then draw.</li></ol>
+    <div id="chainInfo" class="muted">Not connected.</div>
+    <div class="row"><button id="cDeploy">🚀 Deploy contract (one time)</button></div>
+    <div class="row"><label>Event #</label><input id="cId" type="number" value="1" style="width:90px"></div>
+    <label>Secret seed (filled in automatically when you create an event, keep it for the draw)</label><input type="text" id="cSeed" class="mono">
+    <div class="row"><button id="cCreate">Create event (uses text from step 1)</button><button id="cReg" class="ghost">Enter</button>
+      <button id="cDraw" class="ghost">Draw</button><button id="cRefund" class="ghost">Get my deposit back</button><button id="cView" class="ghost">Show & verify</button></div>
     <div id="chainView" style="margin-top:10px"></div><ul id="chainLog"></ul>
   </div></section>
 </main>

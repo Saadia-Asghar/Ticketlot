@@ -1,7 +1,7 @@
 // ================= CONFIG =================
-// After deploying contracts/FairDrop.sol on Fuji via Remix, paste the address here.
+// After deploying contracts/TicketALot.sol on Fuji via Remix, paste the address here.
 let CONTRACT_ADDRESS = "";
-try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("fairdrop_contract") || ""; } catch {}
+try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("ticketalot_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
   rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
 const ABI = [
@@ -35,7 +35,7 @@ function parseIntent(text) {
   const kind = /workshop|seat/.test(t) ? "Workshop seats" : /merch|drop|sneaker|hoodie/.test(t) ? "Product drop" : /vip|meet/.test(t) ? "VIP experience" : /giveaway|sponsor/.test(t) ? "Sponsor giveaway" : "Event tickets";
   const nameM = text.match(/["“](.+?)["”]/) || text.match(/^([^,.]+)/);
   return {
-    name: (nameM ? nameM[1] : "FairDrop Event").trim().slice(0, 60),
+    name: (nameM ? nameM[1] : "TicketALot Event").trim().slice(0, 60),
     kind,
     capacity: Math.max(1, Math.round(num(/(\d+)\s*(?:seats|tickets|spots|slots|items|units|winners|places)/, 20))),
     price: num(/([\d.]+)\s*avax/, 0.1),
@@ -82,7 +82,7 @@ function genEntrants(n) {
   return out;
 }
 
-// Exactly mirrors FairDrop.draw() on-chain.
+// Exactly mirrors TicketALot.draw() on-chain.
 function runDraw(seed, prevrandao, entrants, capacity) {
   const randomness = ethers.solidityPackedKeccak256(["bytes32", "uint256"], [seed, prevrandao]);
   const o = entrants.filter((e) => !e.flagged).map((e) => e.addr);
@@ -158,14 +158,14 @@ function render() {
       <td class="mono">${short(e.addr)}${isMe(e.addr)}</td><td>${e.name}</td><td>${e.email}</td>
       <td><span class="risk" style="--r:${e.risk}">${e.risk}</span></td><td class="muted">${e.reasons.join(", ") || "—"}</td>
       <td><input type="checkbox" data-a="${e.addr}" ${e.flagged ? "checked" : ""} ${S.drawn ? "disabled" : ""}></td></tr>`).join("")
-    : `<tr><td class="muted">No registrations yet.</td></tr>`;
+    : `<tr><td class="muted">No entries yet. Click “Add test crowd” or “Enter the draw myself”.</td></tr>`;
   document.querySelectorAll("#regTable input[type=checkbox]").forEach((c) => c.onchange = () => {
     const e = E.find((x) => x.addr === c.dataset.a); e.flagged = c.checked; e.manual = true;
     log(`${c.checked ? "🚩 Organizer confirmed flag" : "✅ Organizer cleared flag"} on ${short(e.addr)}${e.reasons.length ? " (" + e.reasons[0] + ")" : ""}`); render();
   });
 
   const d = S.drawn;
-  $("#results").innerHTML = !d ? `<p class="muted">Run the draw from the Organizer tab.</p>` : `
+  $("#results").innerHTML = !d ? `<p class="muted">No draw yet. Follow the red banner above to get here.</p>` : `
     <div class="grid3">
       <div class="card"><h3>🏆 Winners (${d.winners.length})</h3><ol>${d.winners.map((a) => `<li class="mono">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
       <div class="card"><h3>⏳ Waitlist (${d.waitlist.length})</h3><ol>${d.waitlist.map((a, i) => `<li class="mono ${i + d.winners.length < d.cursor ? "promoted" : ""}">${short(a)}${isMe(a)}</li>`).join("")}</ol></div>
@@ -173,14 +173,14 @@ function render() {
       <p class="muted">That includes ${E.length - elig} flagged wallets: flagged entrants are refunded, never charged.</p></div>
     </div>`;
 
-  $("#tickets").innerHTML = !S.tickets.length ? `<p class="muted">No tickets minted yet.</p>` : S.tickets.map((t) => `
+  $("#tickets").innerHTML = !S.tickets.length ? `<p class="muted">No tickets yet. They appear here right after the draw.</p>` : S.tickets.map((t) => `
     <div class="ticket ${t.used ? "used" : ""} ${t.owner === S.me ? "mine" : ""}">
       <div class="qr" id="qr${t.id}"></div>
       <div><b>${ev.name}</b><br><span class="mono">NFT #${t.id} · ${short(t.owner)}</span>${isMe(t.owner)}<br>
       <small>${t.used ? "✅ Checked in" : t.list ? `🏷 Listed ${t.list} AVAX` : "Valid · non-transferable"}</small>
       <div class="row"><button data-scan="${t.id}">Scan at gate</button><button data-list="${t.id}" class="ghost">Resell</button><button data-ret="${t.id}" class="ghost">Return</button></div></div>
     </div>`).join("");
-  S.tickets.forEach((t) => { const el = $("#qr" + t.id); if (el && window.QRCode) new QRCode(el, { text: `fairdrop:demo:${t.id}:${t.owner}`, width: 84, height: 84 }); });
+  S.tickets.forEach((t) => { const el = $("#qr" + t.id); if (el && window.QRCode) new QRCode(el, { text: `ticketalot:demo:${t.id}:${t.owner}`, width: 84, height: 84 }); });
   document.querySelectorAll("[data-scan]").forEach((b) => b.onclick = () => scan(+b.dataset.scan));
   document.querySelectorAll("[data-list]").forEach((b) => b.onclick = () => resell(+b.dataset.list));
   document.querySelectorAll("[data-ret]").forEach((b) => b.onclick = () => returnTicket(+b.dataset.ret));
@@ -214,11 +214,11 @@ $("#verifyBtn").onclick = () => {
   const out = $("#verifyOut");
   try {
     const okCommit = ethers.keccak256(seed) === commit.toLowerCase();
-    let html = `<p>${okCommit ? "✅" : "❌"} keccak256(seed) ${okCommit ? "matches" : "does NOT match"} the commitment published before registration opened.</p>`;
+    let html = `<p>${okCommit ? "✅" : "❌"} The revealed secret ${okCommit ? "matches" : "does NOT match"} the fingerprint published before anyone signed up, so the organizer could not change it.</p>`;
     if (S.drawn) {
       const r = runDraw(seed, randao, S.entrants, S.ev.capacity);
       const same = r.winners.join() === S.drawn.winners.join();
-      html += `<p>${same ? "✅" : "❌"} Re-running the Fisher–Yates shuffle locally gives ${same ? "the identical" : "a DIFFERENT"} winner list (${r.winners.length} winners).</p><p class="mono muted">randomness = ${r.randomness}</p>`;
+      html += `<p>${same ? "✅" : "❌"} Your browser redid the draw on its own and got ${same ? "exactly the same" : "a DIFFERENT"} ${r.winners.length} winners.</p><p class="mono muted">randomness = ${r.randomness}</p>`;
     }
     out.innerHTML = html;
   } catch (e) { out.innerHTML = `<p>❌ ${e.message}</p>`; }
@@ -230,17 +230,17 @@ $("#cDeploy").onclick = async () => {
   if (!window.ethereum) return toast("Install Core Wallet (core.app) first", true);
   try {
     if (!contract && $("#connect").textContent.startsWith("Connect")) await $("#connect").onclick();
-    const art = await (await fetch("FairDrop.json")).json();
+    const art = await (await fetch("TicketALot.json")).json();
     const signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
     toast("Confirm the deployment in your wallet…");
     const c = await new ethers.ContractFactory(art.abi, art.bytecode, signer).deploy();
     $("#chainInfo").innerHTML += `<br>Deploying… tx <a target="_blank" href="https://testnet.snowtrace.io/tx/${c.deploymentTransaction().hash}">${short(c.deploymentTransaction().hash)}</a>`;
     await c.waitForDeployment();
     CONTRACT_ADDRESS = await c.getAddress();
-    try { localStorage.setItem("fairdrop_contract", CONTRACT_ADDRESS); } catch {}
+    try { localStorage.setItem("ticketalot_contract", CONTRACT_ADDRESS); } catch {}
     contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
     $("#chainInfo").innerHTML += `<br>✅ Deployed at <a target="_blank" href="https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}"><span class="mono">${CONTRACT_ADDRESS}</span></a>`;
-    toast("FairDrop deployed on Fuji!");
+    toast("TicketALot deployed on Fuji!");
   } catch (e) { toast(e.shortMessage || e.message, true); }
 };
 $("#connect").onclick = async () => {
@@ -265,12 +265,12 @@ $("#cCreate").onclick = async () => {
   if (!need()) return;
   const p = parseIntent($("#agentInput").value), seed = ethers.hexlify(ethers.randomBytes(32));
   const r = await tx("createEvent", () => contract.createEvent(p.name, p.capacity, ethers.parseEther(String(p.price)), Math.round(p.maxResalePct * 100), Math.floor(Date.now() / 1000) + p.minutes * 60, ethers.keccak256(seed)));
-  if (r) { const id = await contract.eventCount(); try { localStorage.setItem(`fairdrop_seed_${CONTRACT_ADDRESS}_${id}`, seed); } catch {} $("#cId").value = id; $("#cSeed").value = seed; toast(`Event #${id} created. Keep the seed safe for the draw.`); }
+  if (r) { const id = await contract.eventCount(); try { localStorage.setItem(`ticketalot_seed_${CONTRACT_ADDRESS}_${id}`, seed); } catch {} $("#cId").value = id; $("#cSeed").value = seed; toast(`Event #${id} created. Keep the seed safe for the draw.`); }
 };
 $("#cReg").onclick = async () => { if (!need()) return; const e = await contract.events($("#cId").value); await tx("register", () => contract.register($("#cId").value, { value: e.price })); };
 $("#cDraw").onclick = async () => {
   if (!need()) return; const id = $("#cId").value;
-  let seed = $("#cSeed").value.trim(); try { seed = seed || localStorage.getItem(`fairdrop_seed_${CONTRACT_ADDRESS}_${id}`); } catch {}
+  let seed = $("#cSeed").value.trim(); try { seed = seed || localStorage.getItem(`ticketalot_seed_${CONTRACT_ADDRESS}_${id}`); } catch {}
   if (!seed) return toast("Paste the seed for this event", true);
   await tx("draw", () => contract.draw(id, seed));
 };
@@ -284,6 +284,26 @@ $("#cView").onclick = async () => {
 };
 
 // ================= TABS =================
-function showTab(id) { document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id)); document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "t-" + id)); }
-document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
-showTab("org"); render();
+let curTab = "create";
+function showTab(id) { curTab = id; document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "t-" + id)); guide(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => showTab(b.dataset.go)));
+document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { $("#agentInput").value = b.dataset.preset; $("#agentGo").click(); }));
+
+// ================= GUIDE: always tells the user the next step =================
+let verified = false;
+function guide() {
+  const myTicket = S.tickets.find((t) => t.owner === S.me);
+  const g = !S.ev ? { step: 1, t: "<b>Step 1: describe what you're giving away.</b><br><span class='muted'>Pick an example or type your own, and the AI sets it up.</span>", b: "✨ Set it up for me", go: "create", act: () => $("#agentGo").click() }
+    : !S.entrants.length ? { step: 2, t: "<b>Step 2: get people to sign up.</b><br><span class='muted'>Add a test crowd (it includes some bots) so you can see the AI catch them.</span>", b: "👥 Add test crowd", go: "entries", act: () => { $("#simReg").click(); if (!S.me) $("#selfReg").click(); } }
+    : !S.drawn ? { step: 2, t: `<b>Step 3: run the fair draw.</b><br><span class='muted'>${S.entrants.filter((e) => e.flagged).length} suspicious entries are excluded. Untick any you think are real people first.</span>`, b: "🎲 Run the fair draw", go: "entries", act: () => $("#drawBtn").click() }
+    : curTab !== "tickets" && !verified && curTab !== "verify" ? { step: 3, t: `<b>The draw is done!</b> ${myTicket ? "🎉 <span class='warn'>You won a ticket.</span>" : S.me ? "You're on the waitlist this time." : ""}<br><span class='muted'>Next, see the QR tickets and try the entry gate.</span>`, b: "🎟 See tickets", go: "results", act: () => showTab("tickets") }
+    : !verified ? { step: 4, t: "<b>Step 5: prove the draw was fair.</b><br><span class='muted'>Anyone can redo the draw and check that they get the same winners.</span>", b: "🔍 Check fairness", go: "tickets", act: () => { showTab("verify"); $("#verifyBtn").click(); } }
+    : { step: 6, t: "<b>✅ All done. The draw was verified as fair.</b><br><span class='muted'>Ready for the real thing? Run it on the Avalanche Fuji blockchain.</span>", b: "⛓ Go live on Fuji", go: "verify", act: () => showTab("chain") };
+  $("#guideTxt").innerHTML = g.t; $("#guideBtn").textContent = g.b; $("#guideBtn").onclick = g.act;
+  const map = { create: 1, entries: 2, results: 3, tickets: 4, verify: 5 };
+  document.querySelectorAll(".step").forEach((s) => { const n = map[s.dataset.go]; s.classList.toggle("done", n < g.step || (n === 5 && verified)); s.classList.toggle("on", s.dataset.go === curTab); });
+}
+const _render = render;
+render = function () { _render(); guide(); };
+$("#verifyBtn").addEventListener("click", () => { verified = !!S.drawn; guide(); });
+showTab("create"); render();
