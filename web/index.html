@@ -49,6 +49,15 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.why6{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px}.why6 .card{margin:0}.why6 h3{margin-bottom:4px}
+.whyhero{background:linear-gradient(120deg,#2a1216,#15151d 60%)}
+table.cmp td,table.cmp th{white-space:normal;min-width:110px}table.cmp td:first-child{min-width:200px;color:var(--txt)}
+table.cmp th.us{color:var(--red)}td.y{color:#86efac;font-weight:600}td.p{color:#fcd34d}td.n{color:#fca5a5}
+.btnlink{background:var(--red);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;text-decoration:none}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);margin-right:6px;vertical-align:middle;animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}
+footer.proof{text-align:center;color:var(--mut);font-size:13px;padding:18px 16px 28px;border-top:1px solid var(--line)}footer.proof a{color:var(--txt)}
+.collect{background:linear-gradient(135deg,#1b1630,#15151d);border:1px solid #5b4bb7;border-radius:12px;padding:12px 14px;margin:12px 0}.collect b{color:#c4b5fd}
 .modes{display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:#0f0f15;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 12px}
 .modes .mode{background:transparent;color:var(--mut);border-radius:999px;padding:6px 12px;font-size:13px}
 .modes .mode.on{background:var(--red);color:#fff}
@@ -154,6 +163,7 @@ html[lang=ur] .pcard{text-align:right}
   </div>
   <div class="topnav">
     <button class="ghost" data-go="home" data-ur="ہوم">Home</button>
+    <button class="ghost" data-go="why">Why us</button>
     <button class="ghost" data-go="explore">Events</button>
     <button class="ghost" data-go="attend" data-ur="ٹکٹ لیں">Attend</button>
     <button class="ghost" data-go="wallet" data-ur="والیٹ سیٹ اپ">Wallet setup</button>
@@ -161,7 +171,7 @@ html[lang=ur] .pcard{text-align:right}
     <button class="ghost" data-go="create" data-ur="ایونٹ بنائیں">Organize</button>
     <button class="ghost" data-go="gate" data-ur="گیٹ">Gate</button>
     <button class="ghost" data-go="verify" data-ur="تصدیق">Verify</button>
-    <button class="ghost" data-go="chain">Fuji</button>
+    <button class="ghost" data-go="chain"><span class="live-dot"></span>Live on Fuji</button>
   </div>
   <button class="ghost" id="langBtn" title="Switch language">اردو</button>
   <button class="ghost" id="helpBtn" title="Help for this page">? Help</button>
@@ -182,10 +192,46 @@ html[lang=ur] .pcard{text-align:right}
 
   <section id="t-login"><div class="card" id="loginBody"></div></section>
 
+  <section id="t-why">
+    <div class="card whyhero">
+      <h2>Why Ticket-a-Lot instead of the usual ticketing?</h2>
+      <p class="lead">Other platforms sell tickets. Ticket-a-Lot <b>allocates</b> them fairly and proves it. Here's what that means for organizers and attendees.</p>
+    </div>
+    <div class="why6">
+      <div class="card"><h3>A fair draw, not a race</h3><p class="muted">No crashing queues at launch time and no advantage for bots. Everyone who enters in the window gets the same chance.</p></div>
+      <div class="card"><h3>Proof anyone can check</h3><p class="muted">Winners come from a secret locked in before sign-ups, mixed with blockchain randomness. Anyone can recompute the result.</p></div>
+      <div class="card"><h3>No fakes, no copies</h3><p class="muted">Each ticket is a one-of-a-kind NFT on Avalanche and works once at the gate. A screenshot or forwarded PDF is useless.</p></div>
+      <div class="card"><h3>Scalping capped by code</h3><p class="muted">Tickets can only be resold inside Ticket-a-Lot, up to the cap you set. The contract refuses anything higher.</p></div>
+      <div class="card"><h3>Refunds without asking</h3><p class="muted">Deposits sit in the contract, not with the organizer. People who don't win take their money back themselves.</p></div>
+      <div class="card"><h3>Paid right after the draw</h3><p class="muted">Organizers withdraw ticket sales straight from the contract once winners are drawn, instead of waiting until after the event.</p></div>
+      <div class="card"><h3>Your attendee data is yours</h3><p class="muted">Export every entry as CSV any time. No platform sits between you and your community.</p></div>
+      <div class="card"><h3>Proof you were there</h3><p class="muted">After check-in the ticket stays in the attendee's wallet as a collectible. Organizers can reward fans who keep coming back.</p></div>
+      <div class="card"><h3>Built for Pakistan</h3><p class="muted">Urdu, rupee prices, email entry without crypto, and student-only draws using university emails.</p></div>
+    </div>
+    <div class="card">
+      <h3>Side by side</h3>
+      <div class="scroll" style="max-height:none"><table class="cmp">
+        <tr><th></th><th class="us">Ticket-a-Lot</th><th>Ticketmaster</th><th>Eventbrite</th><th>Luma</th><th>Google Forms + WhatsApp</th></tr>
+        <tr><td>Fair draw instead of first-come</td><td class="y">Yes</td><td class="p">Partly (Verified Fan lottery, not explained)</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+        <tr><td>Result anyone can verify</td><td class="y">Yes, on-chain</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+        <tr><td>Bots flagged with reasons you can review</td><td class="y">Yes</td><td class="p">Partly (behind the scenes)</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+        <tr><td>Ticket can't be copied</td><td class="y">Yes (NFT, single use)</td><td class="y">Yes (rotating barcode)</td><td class="p">QR code</td><td class="p">QR code</td><td class="n">Screenshot</td></tr>
+        <tr><td>Resale price capped</td><td class="y">Yes, enforced</td><td class="p">Varies by event</td><td class="n">No resale market</td><td class="n">No</td><td class="n">No</td></tr>
+        <tr><td>Automatic waitlist</td><td class="y">Yes, from the same draw</td><td class="p">Varies</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Manual</td></tr>
+        <tr><td>Refunds without contacting anyone</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+        <tr><td>Organizer payout timing</td><td class="y">After the draw</td><td class="p">Contract terms</td><td class="p">Varies, often after event</td><td class="p">Via Stripe</td><td class="p">Manual</td></tr>
+        <tr><td>Urdu and rupee prices</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="p">Whatever you type</td></tr>
+      </table></div>
+      <p class="muted small">Comparison from public reviews and product pages as of Nov 2026; features vary by country and change over time. Sources in RESEARCH.md.</p>
+    </div>
+    <div class="card"><div class="row" style="margin:0;justify-content:space-between"><div><b>See it working on Avalanche Fuji</b><br><span class="muted">The contract is live. Every draw, ticket and refund is a public transaction.</span></div><a class="btnlink" target="_blank" href="https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0">Open the contract on the explorer</a></div></div>
+  </section>
+
   <section id="t-home">
     <div class="hero">
       <h1 data-urhtml="ہر بار <span>منصفانہ داخلہ</span>">Get in fairly. <span>Every time.</span></h1>
       <p data-ur="ٹکٹ-اے-لاٹ 'جو پہلے آئے وہ پائے' کی جگہ ایسی منصفانہ قرعہ اندازی لاتا ہے جسے کوئی بھی جانچ سکتا ہے۔ نہ بوٹس، نہ جعلی ٹکٹ، نہ بلیک میں مہنگے ٹکٹ، اور اگر آپ نہ جیتیں تو پوری رقم واپس۔">Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
+      <div class="row" style="justify-content:center;margin:-8px 0 22px"><button class="big" data-go="explore">See upcoming draws</button><button class="big ghost" data-go="why">Why it's better than other ticketing</button></div>
       <div class="persona">
         <button class="pcard" data-go="attend" data-setmode="attendee"><b data-ur="مجھے ٹکٹ چاہیے">I want a ticket</b><small data-ur="قرعہ اندازی میں حصہ لیں، اپنا نتیجہ دیکھیں، چیک کریں کہ ٹکٹ اصلی ہے">Enter a draw, track your status, check if a ticket is real</small></button>
         <button class="pcard" data-go="wallet"><b data-ur="کرپٹو میں نئے ہیں؟">New to crypto?</b><small data-ur="قدم بہ قدم رہنمائی کے ساتھ 3 منٹ میں والیٹ بنائیں">Set up a wallet in 3 minutes with a step-by-step guide</small></button>
@@ -395,6 +441,7 @@ html[lang=ur] .pcard{text-align:right}
   </div></section>
   <nav class="flownav" id="flowNav"></nav>
 </main>
+<footer class="proof"><span class="live-dot"></span> Live on <b>Avalanche Fuji</b> · contract <a target="_blank" href="https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0" class="mono">0x2603…03E0</a> · <a href="#why">Why it's fairer</a> · <a target="_blank" href="https://github.com/Saadia-Asghar/Ticketlot">Open source</a></footer>
 <div id="toast"></div>
 <aside id="help" hidden><div class="hhead"><b id="helpTitle">Help</b><button class="ghost" id="helpClose">Close</button></div><div id="helpBody"></div>
   <div class="hfoot"><button class="ghost" id="tourAgain">Replay the 3-step tour</button></div></aside>

@@ -328,6 +328,7 @@ showTab = function (id) {
 // ================= GUIDED FLOW: every page has Back / Next =================
 const FLOW = [
   ["home", "Welcome", "What Ticket-a-Lot does"],
+  ["why", "Why it's better", "Compared with other ticketing"],
   ["explore", "Browse events", "Find a draw to enter"],
   ["wallet", "Set up wallet", "Get ready to take part"],
   ["create", "Create the event", "Organizer describes the drop"],
@@ -733,8 +734,8 @@ const MODE_FLOW = {
   volunteer: ["gate"],
 };
 const MODE_NAV = {
-  attendee:  ["home", "explore", "attend", "wallet", "verify"],
-  organizer: ["home", "dash", "create", "gate", "verify", "chain"],
+  attendee:  ["home", "why", "explore", "attend", "wallet", "verify"],
+  organizer: ["home", "why", "dash", "create", "gate", "verify", "chain"],
   volunteer: ["gate"],
 };
 const MODE_INTRO = {
@@ -787,6 +788,25 @@ $("#eCat").addEventListener("change", () => {
 const _rE2 = renderEditor;
 renderEditor = function () { _rE2(); showTypeTip(); };
 setMode(MODE);
+
+// ================= ATTENDANCE COLLECTIBLE + LOYALTY =================
+const LOYAL_KEY = "ticketalot_attended";
+const attendedList = () => { try { return JSON.parse(localStorage.getItem(LOYAL_KEY) || "[]"); } catch { return []; } };
+function rememberAttendance(evName) { const l = attendedList(); if (!l.includes(evName)) { l.push(evName); try { localStorage.setItem(LOYAL_KEY, JSON.stringify(l)); } catch {} } }
+const _rA3 = renderAttend;
+renderAttend = function () {
+  _rA3();
+  const myT = S.tickets.find((t) => t.owner === S.me);
+  if (myT?.used) rememberAttendance(S.ev.name);
+  const n = attendedList().length;
+  if (!myT?.used && !n) return;
+  const box = document.createElement("div"); box.className = "collect";
+  box.innerHTML = (myT?.used ? `<b>Attendance collectible unlocked.</b> Ticket #${myT.id} now stays in your wallet as proof you were at <b>${esc2(S.ev.name)}</b>. It can't be used again, but it's yours to keep.<br>` : "")
+    + (n ? `<span class="muted">Loyalty: you've attended <b>${n}</b> Ticket-a-Lot event${n > 1 ? "s" : ""}. Organizers can offer perks to returning fans.</span>` : "");
+  $("#attendBody .card")?.appendChild(box);
+};
+const markCollectible = (fn) => () => { const id = +$("#gateId").value; const t = S.tickets.find((x) => x.id === id); const was = t?.used; fn(); if (t && !was && t.used) { if (t.owner === S.me) rememberAttendance(S.ev.name); $("#gateOut").insertAdjacentHTML("beforeend", "<br><small>Ticket is now an attendance collectible</small>"); } };
+$("#gateBtn").onclick = markCollectible(gateCheck);
 
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();

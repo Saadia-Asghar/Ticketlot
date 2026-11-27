@@ -146,3 +146,15 @@ Reddit (r/pakistan) threads and Discord servers did not show up in web search, s
 | **Share kit**: ready-made announcement text for WhatsApp, Discord and Slack | F17, F18 |
 | **Fee line in the cost box** ("Platform fee: 0 during beta") | F12 |
 | Already had: escrowed self-serve refunds (no ping-pong, F15), AI spam flags (F14), contract payouts withdrawable after the draw (F13) | |
+
+---
+
+## Round 6: gaps in existing ticketing, and how Ticket-a-Lot fills them
+| Gap organizers report | Evidence | Ticket-a-Lot |
+|---|---|---|
+| Payouts held until after the event | [SimpleTix](https://simpletix.com/best-eventbrite-alternatives-what-to-look-for), [Sched](https://sched.com/blog/event-ticketing-platforms/) (vendors) | Withdraw from the contract right after the draw |
+| Limited access to own attendee data | [SimpleTix](https://simpletix.com/blog/Features), [Ticket Fairy](https://www.ticketfairy.com/blog/2026-guide-what-event-marketers-should-look-for-in-a-ticketing-platforms-marketing-features) | CSV export of every entry, any time |
+| Real-time analytics | [TickPick](https://www.tickpick.com/blog/whats-the-easiest-way-to-manage-attendees-for-a-live-event) | Dashboard: entries, flags, sales, check-ins |
+| Proof of attendance and fan loyalty | [AMT Lab: NFT ticketing & POAP](https://amt-lab.org/blog/2025/3/ninghong-nft-ticketing-amp-poap-enhancing-audience-engagement-in-art-institutions), [Ticket Fairy: NFT ticketing](https://www.ticketfairy.com/blog/nft-ticketing-for-festivals-hype-or-game-changer-for-admissions) | Ticket becomes an attendance collectible after check-in; loyalty count |
+| Nobody can check if a lottery was fair | Rounds 2–3 (F4, F6) | Public, recomputable draw on Avalanche |
+New page: **Why us** (benefits + side-by-side comparison). Roadmap from this round: organizer-set resale royalty (contested in the market, so optional), perks for returning fans.
