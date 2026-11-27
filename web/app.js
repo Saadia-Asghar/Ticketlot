@@ -808,5 +808,119 @@ renderAttend = function () {
 const markCollectible = (fn) => () => { const id = +$("#gateId").value; const t = S.tickets.find((x) => x.id === id); const was = t?.used; fn(); if (t && !was && t.used) { if (t.owner === S.me) rememberAttendance(S.ev.name); $("#gateOut").insertAdjacentHTML("beforeend", "<br><small>Ticket is now an attendance collectible</small>"); } };
 $("#gateBtn").onclick = markCollectible(gateCheck);
 
+// ================= SHARE-CARD STUDIO =================
+const SIZES = { post: [1080, 1080], story: [1080, 1920], wide: [1200, 628] };
+const ST = { size: "post", tpl: "bold", color: "#e84142", head: "", sub: "", qr: true, mode: "event", ticket: null, img: null };
+const eventUrl = () => location.origin + location.pathname + "#explore";
+function openStudio(mode) {
+  if (!S.ev) return toast("Create or pick an event first", true);
+  const myT = S.tickets.find((t) => t.owner === S.me);
+  Object.assign(ST, { mode, color: S.ev.color || "#e84142", ticket: mode === "going" ? myT : null });
+  ST.head = mode === "going" ? "I'm going!" : S.ev.name;
+  ST.sub = mode === "going" ? `Won a fair-draw ticket to ${S.ev.name}` : (S.ev.tagline || `${S.ev.capacity} spots · fair draw on Avalanche`);
+  $("#stTitle").textContent = mode === "going" ? "Your 'I'm going' card" : "Event share card";
+  $("#stHead").value = ST.head; $("#stSub").value = ST.sub;
+  $("#stColors").innerHTML = COLORS.map((c) => `<button style="background:${c}" data-stc="${c}" class="${c === ST.color ? "on" : ""}"></button>`).join("");
+  document.querySelectorAll("[data-stc]").forEach((b) => (b.onclick = () => { ST.color = b.dataset.stc; document.querySelectorAll("[data-stc]").forEach((x) => x.classList.toggle("on", x === b)); drawCard(); }));
+  ST.img = null;
+  if (S.ev.img) { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { ST.img = im; drawCard(); }; im.src = S.ev.img; }
+  $("#studio").hidden = false; drawCard();
+}
+const seg = (id, key) => document.querySelectorAll(`#${id} button`).forEach((b) => (b.onclick = () => { ST[key] = b.dataset[key]; document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle("on", x === b)); drawCard(); }));
+seg("stSize", "size"); seg("stTpl", "tpl");
+$("#stHead").addEventListener("input", () => { ST.head = $("#stHead").value; drawCard(); });
+$("#stSub").addEventListener("input", () => { ST.sub = $("#stSub").value; drawCard(); });
+$("#stQR").onchange = () => { ST.qr = $("#stQR").checked; drawCard(); };
+$("#stClose").onclick = () => ($("#studio").hidden = true);
+$("#eStudio").onclick = () => openStudio("event");
+
+function wrapText(ctx, text, x, y, maxW, lh, maxLines = 3) {
+  const words = String(text).split(" "); let line = "", n = 0;
+  for (const w of words) { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = w; if (++n >= maxLines - 1) { line = words.slice(words.indexOf(w)).join(" "); break; } } else line = t; }
+  ctx.fillText(line, x, y); return y + lh;
+}
+let qrCache = { url: "", img: null };
+function qrImage(url, cb) {
+  if (qrCache.url === url && qrCache.img) return cb(qrCache.img);
+  const d = document.createElement("div"); new QRCode(d, { text: url, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+  setTimeout(() => { const c = d.querySelector("canvas"); if (!c) return; const im = new Image(); im.onload = () => { qrCache = { url, img: im }; cb(im); }; im.src = c.toDataURL(); }, 30);
+}
+function drawCard() {
+  const [W, Hh] = SIZES[ST.size], c = $("#stCanvas"), ctx = c.getContext("2d"); c.width = W; c.height = Hh;
+  const ev = S.ev, col = ST.color, s = Math.min(W, Hh) / 1080, pad = 70 * s;
+  ctx.textBaseline = "top"; ctx.textAlign = "left";
+  // background
+  if (ST.tpl === "minimal") { ctx.fillStyle = "#f7f5f2"; ctx.fillRect(0, 0, W, Hh); }
+  else {
+    const g = ctx.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, col); g.addColorStop(1, "#0d0d14"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    if (ST.img) { ctx.globalAlpha = 0.35; const r = Math.max(W / ST.img.width, Hh / ST.img.height); ctx.drawImage(ST.img, (W - ST.img.width * r) / 2, (Hh - ST.img.height * r) / 2, ST.img.width * r, ST.img.height * r); ctx.globalAlpha = 1; const fade = ctx.createLinearGradient(0, Hh * 0.35, 0, Hh); fade.addColorStop(0, "rgba(13,13,20,0)"); fade.addColorStop(1, "rgba(13,13,20,.92)"); ctx.fillStyle = fade; ctx.fillRect(0, 0, W, Hh); }
+  }
+  const ink = ST.tpl === "minimal" ? "#14141c" : "#ffffff", soft = ST.tpl === "minimal" ? "#5d5d6b" : "rgba(255,255,255,.78)";
+  // ticket stub frame
+  if (ST.tpl === "ticket") {
+    ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 4 * s; ctx.setLineDash([18 * s, 12 * s]);
+    const fx = pad * 0.6, fy = pad * 0.6, fw = W - pad * 1.2, fh = Hh - pad * 1.2; ctx.fillRect(fx, fy, fw, fh); ctx.strokeRect(fx, fy, fw, fh); ctx.setLineDash([]);
+    ctx.fillStyle = "#0d0d14"; [fy + fh * 0.62].forEach((cy) => { ctx.beginPath(); ctx.arc(fx, cy, 30 * s, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(fx + fw, cy, 30 * s, 0, 7); ctx.fill(); });
+  }
+  if (ST.tpl === "minimal") { ctx.fillStyle = col; ctx.fillRect(0, 0, 22 * s, Hh); }
+  // brand + kind
+  ctx.fillStyle = ink; ctx.font = `800 ${40 * s}px Inter, sans-serif`; ctx.fillText("Ticket-a-", pad, pad); const bw = ctx.measureText("Ticket-a-").width;
+  ctx.fillStyle = ST.tpl === "minimal" ? col : "#ffb4b4"; ctx.fillText("Lot", pad + bw, pad);
+  ctx.font = `600 ${26 * s}px Inter, sans-serif`; ctx.fillStyle = soft; ctx.fillText((ev.kind || "").toUpperCase(), pad, pad + 60 * s);
+  // headline
+  const isStory = ST.size === "story", headSize = (ST.size === "wide" ? 76 : isStory ? 120 : 104) * s;
+  let y = ST.size === "wide" ? Hh * 0.30 : isStory ? Hh * 0.40 : Hh * 0.34;
+  ctx.fillStyle = ink; ctx.font = `800 ${headSize}px Inter, sans-serif`;
+  const qrSpace = ST.qr && ST.size === "wide" ? 290 * s : 0;
+  y = wrapText(ctx, ST.head || ev.name, pad, y, W - pad * 2 - qrSpace, headSize * 1.05, 3);
+  ctx.font = `500 ${(ST.size === "wide" ? 32 : 40) * s}px Inter, sans-serif`; ctx.fillStyle = soft;
+  y = wrapText(ctx, ST.sub, pad, y + 14 * s, W - pad * 2 - qrSpace, 52 * s, 2);
+  // facts row
+  const facts = ST.mode === "going" && ST.ticket ? [`Ticket #${ST.ticket.id}`, ev.date || "", ev.venue || ""] : [ev.date || "Date TBA", ev.venue || "", ev.price ? `${ev.price} AVAX, refunded if you don't win` : "Free entry"];
+  ctx.font = `600 ${28 * s}px Inter, sans-serif`; ctx.fillStyle = ink; let fy2 = y + 26 * s;
+  facts.filter(Boolean).forEach((f) => { ctx.fillText("• " + f, pad, fy2); fy2 += 42 * s; });
+  // footer
+  ctx.font = `600 ${26 * s}px Inter, sans-serif`; ctx.fillStyle = soft;
+  ctx.fillText(ST.mode === "going" ? "Picked by a fair, verifiable draw on Avalanche" : "Fair draw · no bots · no scalpers · on Avalanche", pad, Hh - pad - 30 * s);
+  // QR
+  if (ST.qr && window.QRCode) qrImage(eventUrl(), (im) => {
+    const q = 220 * s, qx = W - pad - q, qy = ST.size === "wide" ? Hh * 0.30 : Hh - pad - q - 70 * s;
+    ctx.fillStyle = "#fff"; ctx.fillRect(qx - 12 * s, qy - 12 * s, q + 24 * s, q + 24 * s); ctx.drawImage(im, qx, qy, q, q);
+    ctx.font = `600 ${22 * s}px Inter, sans-serif`; ctx.fillStyle = soft; ctx.textAlign = "center"; ctx.fillText("Scan to enter", qx + q / 2, qy + q + 22 * s); ctx.textAlign = "left";
+  });
+}
+const caption = () => ST.mode === "going"
+  ? `I'm going to ${S.ev.name}! I got my ticket through a fair, verifiable draw on Ticket-a-Lot: no bots, no scalpers. ${eventUrl()}`
+  : `${S.ev.name}${S.ev.date ? " · " + S.ev.date : ""}. ${S.ev.capacity} spots, picked by a fair draw (no first-come rush, bots filtered, refunds guaranteed). Enter here: ${eventUrl()}`;
+const cardBlob = () => new Promise((r) => $("#stCanvas").toBlob(r, "image/png"));
+async function downloadCard() { const b = await cardBlob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `ticket-a-lot-${ST.size}.png`; a.click(); }
+$("#stDownload").onclick = downloadCard;
+$("#stNative").onclick = async () => {
+  try {
+    const file = new File([await cardBlob()], "ticket-a-lot.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: caption(), title: S.ev.name });
+    else { await downloadCard(); toast("Image downloaded. Your browser can't share files directly.", true); }
+  } catch {}
+};
+const openShare = (u) => window.open(u, "_blank", "noopener,width=620,height=640");
+const copyCaption = async () => { try { await navigator.clipboard.writeText(caption()); } catch {} };
+$("#shIG").onclick = async () => { await copyCaption(); await downloadCard(); toast("Image downloaded and caption copied. Open Instagram and post it."); };
+$("#shLI").onclick = async () => { await copyCaption(); await downloadCard(); openShare("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(eventUrl())); toast("Caption copied and image downloaded. Attach the image in LinkedIn."); };
+$("#shX").onclick = () => openShare("https://twitter.com/intent/tweet?text=" + encodeURIComponent(caption()));
+$("#shWA").onclick = () => openShare("https://wa.me/?text=" + encodeURIComponent(caption()));
+$("#shFB").onclick = () => openShare("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(eventUrl()));
+// attendee "I'm going" card button on the entry page
+const _rA4 = renderAttend;
+renderAttend = function () {
+  _rA4();
+  if (!S.ev) return;
+  const myT = S.tickets.find((t) => t.owner === S.me), row = [...document.querySelectorAll("#attendBody .card .row")].pop();
+  if (!row) return;
+  const b = document.createElement("button"); b.className = myT ? "" : "ghost";
+  b.textContent = myT ? "Make my 'I'm going' card" : "Share this event"; b.onclick = () => openStudio(myT ? "going" : "event");
+  row.appendChild(b);
+};
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#studio").hidden = true; });
+
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();

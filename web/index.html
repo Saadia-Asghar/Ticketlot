@@ -49,6 +49,13 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+#studio{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:40;display:grid;place-items:center;padding:16px;overflow:auto}#studio[hidden]{display:none}
+.sbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(1000px,100%);max-height:95vh;overflow:auto}
+.sgrid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1.2fr);gap:20px;margin-top:12px}@media(max-width:760px){.sgrid{grid-template-columns:1fr}}
+.sctl{display:flex;flex-direction:column;gap:6px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{background:#0f0f15;border:1px solid var(--line);color:var(--txt);font-size:13px;padding:7px 10px}.seg button.on{border-color:var(--red);background:#2a1216}
+.sprev{display:grid;place-items:center;background:#0b0b10;border-radius:12px;padding:12px}.sprev canvas{max-width:100%;max-height:70vh;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.soc{font-size:13px;padding:8px 12px}#shIG{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}#shLI{background:#0a66c2}#shX{background:#000;border:1px solid #333}#shWA{background:#25d366;color:#05210f}#shFB{background:#1877f2}
 .why6{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px}.why6 .card{margin:0}.why6 h3{margin-bottom:4px}
 .whyhero{background:linear-gradient(120deg,#2a1216,#15151d 60%)}
 table.cmp td,table.cmp th{white-space:normal;min-width:110px}table.cmp td:first-child{min-width:200px;color:var(--txt)}
@@ -383,7 +390,7 @@ html[lang=ur] .pcard{text-align:right}
           <input type="text" id="eDomains" placeholder="giki.edu.pk, nust.edu.pk" hidden>
           <label class="inline"><input type="checkbox" id="eConfirm" checked> Winners must confirm they're coming (unconfirmed tickets go to the waitlist)</label>
           <div class="row"><button id="ePublish">Publish to Events page</button><button class="ghost" id="eSaveTpl">Save as template</button><select id="eTpl"><option value="">Load a template…</option></select></div>
-          <div class="sharekit"><label>Share kit: paste into WhatsApp, Discord or Slack</label><textarea id="eShare" rows="6" readonly></textarea><div class="row"><button class="ghost" id="eCopy">Copy announcement</button></div></div>
+          <div class="sharekit"><label>Share kit: paste into WhatsApp, Discord or Slack</label><textarea id="eShare" rows="6" readonly></textarea><div class="row"><button class="ghost" id="eCopy">Copy announcement</button><button id="eStudio">Make a share card</button></div></div>
         </div>
         <div><label>Preview</label><div id="ePreview"></div></div>
       </div>
@@ -442,6 +449,28 @@ html[lang=ur] .pcard{text-align:right}
   <nav class="flownav" id="flowNav"></nav>
 </main>
 <footer class="proof"><span class="live-dot"></span> Live on <b>Avalanche Fuji</b> · contract <a target="_blank" href="https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0" class="mono">0x2603…03E0</a> · <a href="#why">Why it's fairer</a> · <a target="_blank" href="https://github.com/Saadia-Asghar/Ticketlot">Open source</a></footer>
+<div id="studio" hidden><div class="sbox">
+  <div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:0" id="stTitle">Share card</h2><button class="ghost" id="stClose">Close</button></div>
+  <div class="sgrid">
+    <div class="sctl">
+      <label>Size</label><div class="seg" id="stSize">
+        <button data-size="post" class="on">Instagram post</button><button data-size="story">Instagram story</button><button data-size="wide">LinkedIn / X</button></div>
+      <label>Template</label><div class="seg" id="stTpl">
+        <button data-tpl="bold" class="on">Bold</button><button data-tpl="ticket">Ticket stub</button><button data-tpl="minimal">Minimal</button></div>
+      <label>Headline</label><input type="text" id="stHead" maxlength="60">
+      <label>Line under it</label><input type="text" id="stSub" maxlength="90">
+      <label>Colour</label><div class="swatches" id="stColors"></div>
+      <label class="inline"><input type="checkbox" id="stQR" checked> Add a QR code to the event page</label>
+      <div class="row"><button id="stDownload">Download image</button><button class="ghost" id="stNative">Share…</button></div>
+      <label>Post it</label>
+      <div class="row" style="margin-top:4px">
+        <button class="soc" id="shIG">Instagram</button><button class="soc" id="shLI">LinkedIn</button><button class="soc" id="shX">X</button><button class="soc" id="shWA">WhatsApp</button><button class="soc" id="shFB">Facebook</button>
+      </div>
+      <p class="muted small" id="stHint">Instagram doesn't allow posting from websites: download the image (or use Share… on your phone), then post it from the app. The caption is copied for you.</p>
+    </div>
+    <div class="sprev"><canvas id="stCanvas"></canvas></div>
+  </div>
+</div></div>
 <div id="toast"></div>
 <aside id="help" hidden><div class="hhead"><b id="helpTitle">Help</b><button class="ghost" id="helpClose">Close</button></div><div id="helpBody"></div>
   <div class="hfoot"><button class="ghost" id="tourAgain">Replay the 3-step tour</button></div></aside>
