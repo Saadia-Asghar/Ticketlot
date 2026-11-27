@@ -242,6 +242,29 @@ body[data-mode=all] #orgChrome,body[data-mode=attendee] #orgChrome,body[data-mod
 
 .xclose{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;padding:0;background:#1f1f2b;border:1px solid var(--line);color:var(--txt);font-size:22px;line-height:1;display:grid;place-items:center;z-index:2}
 .xclose:hover{background:var(--red);border-color:var(--red)}
+
+.ctop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ctabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+.ctabs button{background:transparent;color:var(--mut);border-radius:10px 10px 0 0;padding:10px 16px;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent}
+.ctabs button.on{color:var(--txt);border-bottom-color:var(--red)}
+.cbadge:not(:empty){margin-left:6px;background:var(--red);color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:28px}.kpi span{color:var(--txt);font-weight:600;font-size:13px}.kpi small{color:var(--mut);font-size:12px}
+.kpis.small .kpi b{font-size:22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.todo{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:#0f0f15;border:1px solid var(--line);color:var(--txt);font-weight:500;margin-bottom:8px;padding:12px}
+.todo span{color:var(--red);font-weight:700;font-size:13px}
+.segctl{display:inline-flex;background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.segctl button{background:transparent;color:var(--mut);padding:8px 14px}.segctl button.on{background:var(--red);color:#fff}
+button.danger{border-color:#7f1d1d;color:#fca5a5}
+.elist{max-height:520px;overflow:auto}.erow2{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.pill.flagged{background:#3b1215;color:#fca5a5}.pill.accepted{background:#123d26;color:#86efac}
+.bar.big{height:16px;border-radius:8px;margin-top:6px}
+.feed{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}.feed div{display:grid;grid-template-columns:90px 60px 1fr auto;gap:8px;padding:6px 10px;border-radius:8px;font-size:13px;background:#0f0f15}
+.feed .ok{border-left:3px solid var(--ok)}.feed .bad{border-left:3px solid var(--red)}.feed span:first-child,.feed small{color:var(--mut)}
+.vrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow2{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.mrow2 small{display:block;color:var(--mut);font-size:12px;font-weight:400}
 </style>
 </head>
 <body>
@@ -572,5 +595,6 @@ body[data-mode=all] #orgChrome,body[data-mode=attendee] #orgChrome,body[data-mod
 <script src="extras.js"></script>
 <script src="live.js"></script>
 <script src="ui.js"></script>
+<script src="console.js"></script>
 </body>
 </html>
