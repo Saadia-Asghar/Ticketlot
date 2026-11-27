@@ -84,3 +84,39 @@ Note: Discord servers are private and not searchable, so they couldn't be resear
 | **Usman, gate volunteer** | Fast yes/no | Typing on a phone in a queue | Big input, Enter key submits, input auto-clears |
 | **Sana, resale buyer** | Buy a spare ticket safely | Can't tell real from fake | Ticket checker + scam warning list |
 | **Everyone** | Understand the app quickly | Too many new concepts at once | **3-step first-visit tour**, "?" Help on every page, FAQ on the home page |
+
+---
+
+## Round 4: local users in Pakistan
+
+Reddit (r/pakistan) threads and Discord servers did not show up in web search, so this round uses Pakistani news, reviews and organizer posts. **To do at BASECAMP:** post the 5 validation questions in r/pakistan, r/islamabad and the GDGoC/Avalanche Discords, and add real quotes here.
+
+| # | Finding | Evidence |
+|---|---|---|
+| F9 | Pakistani ticket sites leave buyers stranded: events "postponed until further notice" with no refund; buyers of online cricket tickets had to queue at courier centres to collect paper copies | [Trustpilot: Ticketwala](https://es.trustpilot.com/review/ticketwala.pk), [Dunya News](https://dunyanews.tv/amp/english/866721.php), [ProPakistani: PSL online tickets](https://propakistani.pk/2020/02/24/alert-you-might-lose-your-money-by-buying-psl-2020-tickets-online/) |
+| F10 | University and community events run on Google Forms + WhatsApp: people register twice, payments are checked by hand from screenshots, there's no real confirmation and check-in queues are long | [Organizer post, LinkedIn](https://pk.linkedin.com/in/adnanzakaa), [CoFee Events](https://cofee.life/blog/best-online-event-management-platform-in-2025-how-cofee-events-transform-bookings-and-check-ins) (vendor) |
+| F11 | Mobile wallets are mainstream, crypto is not: JazzCash ~21M and Easypaisa ~18M monthly active users (mid-2025); cash is still ~34% of GDP | [Dawn](https://www.dawn.com/news/1931181), [Profit](https://profit.pakistantoday.com.pk/2025/12/26/pakistans-digital-payments-lag-regional-peers-despite-rapid-growth-pwc/) |
+
+## Who uses Ticket-a-Lot
+
+| User | What they allocate | Why they'd switch |
+|---|---|---|
+| **University societies & GDGoC chapters** (GIKI, NUST, LUMS, FAST…) | Workshop seats, concert passes, dinner tickets | Replaces Google Forms + WhatsApp screenshots: no duplicates, automatic confirmation, QR check-in (F10) |
+| **Hackathon & conference teams** | Limited participant slots, swag | Fair selection that applicants can verify |
+| **Concert & festival promoters** | Tickets for high-demand shows | Stops fake tickets and overselling, the cause of Solis and similar chaos (F3) |
+| **Brands & small businesses** | Limited merch, sneaker and product drops | Bots can't win; resale capped |
+| **Sponsors** | Giveaways, VIP meet-and-greets | Public proof the winner wasn't picked by a friend |
+| **Attendees (students, fans)** | — | Equal chance, refund guaranteed, works in Urdu and with an email |
+
+## Roadmap: features worth adding next
+| Feature | Why | Finding |
+|---|---|---|
+| **Pay with JazzCash / Easypaisa** through a crypto on-ramp partner | That's how Pakistanis already pay online | F11 |
+| **WhatsApp result notifications** | People live on WhatsApp; email is often ignored | F8, F10 |
+| **Student email verification** (.edu.pk) to cap one entry per student | Stops one person entering with many wallets | F2, F10 |
+| **Offline gate mode** (scan list cached on the phone, syncs later) | Venue internet is often bad | F3 |
+| **Group entry**: enter with up to 3 friends, win or lose together | People go to events in groups | — |
+| **Auto-refund if the event is cancelled** (contract returns all deposits) | Ends "postponed, no refund" | F9 |
+| **Organizer dashboard**: demand, no-shows, waitlist size | Plan extra dates, like DICE | Round 3 |
+| **Chainlink VRF** randomness | Stronger randomness guarantee | — |
+| Urdu & rupee display | Local users | F11 (done) |

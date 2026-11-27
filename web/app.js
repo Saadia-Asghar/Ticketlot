@@ -4,6 +4,11 @@ let CONTRACT_ADDRESS = "";
 try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("ticketalot_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
   rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
+// Example rate for showing rupee amounts. Fuji AVAX is free test money; update this to the live mainnet rate before a demo.
+const AVAX_PKR = 5000;
+const pkr = (avax) => `<span class="pkr">≈ Rs ${Math.round(avax * AVAX_PKR).toLocaleString("en-PK")}</span>`;
+let LANG = "en"; try { LANG = localStorage.getItem("ticketalot_lang") || "en"; } catch {}
+const T = (en, ur) => (LANG === "ur" ? `<span class="ur">${ur}</span>` : en);
 const ABI = [
   "function createEvent(string name,uint32 capacity,uint96 price,uint16 maxResaleBps,uint64 regDeadline,bytes32 seedCommit) returns (uint256)",
   "function register(uint256 id) payable",
@@ -393,7 +398,7 @@ function renderAttend() {
   const steps = ["Enter", "Wait for the draw", result === "won" ? "You won" : result === "wait" ? `Waitlist #${wpos}` : result === "refunded" ? "Refunded" : "Result"];
   const msg = {
     "": stage === 0 ? `Entering costs a <b>${ev.price} AVAX deposit</b>. If you don't win, you get all of it back. Entering early doesn't help: everyone in the window has the same chance.` : `You're in! The draw happens when entries close. <b>Your odds right now: ${Math.min(100, Math.round(ev.capacity / Math.max(1, S.entrants.filter((e) => !e.flagged).length) * 100))}%</b>. Nothing to do until then.`,
-    won: `<b>You got a ticket!</b> Show this QR code at the gate. Can't go? Return it for a full refund and it goes to the next person waiting.`,
+    won: `<b>${T("You got a ticket!", "مبارک ہو، آپ کو ٹکٹ مل گیا!")}</b> Show this QR code at the gate. Can't go? Return it for a full refund and it goes to the next person waiting.`,
     wait: `Not this time, but you're <b>#${wpos} on the waitlist</b>. If a winner returns their ticket, it's yours automatically. Or take your deposit back now.`,
     lost: `Not this time. Your <b>${ev.price} AVAX</b> deposit is waiting for you.`,
     refunded: `Your ${ev.price} AVAX deposit was returned.`,
@@ -408,19 +413,19 @@ function renderAttend() {
     ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random →</a></p>` : ""}
     ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
     ${stage === 0 && !d ? `
-    <div class="cost"><div><span>Deposit (refunded if you don't win)</span><b>${ev.price} AVAX</b></div><div><span>Network fee</span><b>~0.001 AVAX</b></div><div class="tot"><span>Total today</span><b>${(ev.price + 0.001).toFixed(3)} AVAX</b></div></div>
+    <div class="cost"><div><span>${T("Deposit (refunded if you don't win)", "ڈپازٹ (نہ جیتنے پر واپس)")}</span><b>${ev.price} AVAX${pkr(ev.price)}</b></div><div><span>${T("Network fee", "نیٹ ورک فیس")}</span><b>~0.001 AVAX${pkr(0.001)}</b></div><div class="tot"><span>${T("Total today", "آج کل رقم")}</span><b>${(ev.price + 0.001).toFixed(3)} AVAX${pkr(ev.price + 0.001)}</b></div></div>
     <div class="enter">
-      <div><label>Your name</label><input type="text" id="aName" placeholder="e.g. Hira Khan" autocomplete="name"></div>
-      <div><label>Email (for your result and reminders)</label><input type="text" id="aEmail" placeholder="you@giki.edu.pk" autocomplete="email" inputmode="email"></div>
+      <div><label>${T("Your name", "آپ کا نام")}</label><input type="text" id="aName" placeholder="e.g. Hira Khan" autocomplete="name"></div>
+      <div><label>${T("Email (for your result and reminders)", "ای میل (نتیجہ اور یاددہانی کے لیے)")}</label><input type="text" id="aEmail" placeholder="you@giki.edu.pk" autocomplete="email" inputmode="email"></div>
     </div>
-    <div class="row"><button id="aEnter" class="big">Enter with email</button><span class="muted">or</span><button class="ghost" id="aWallet">Use my crypto wallet</button></div>
+    <div class="row"><button id="aEnter" class="big">${T("Enter with email", "ای میل سے حصہ لیں")}</button><span class="muted">or</span><button class="ghost" id="aWallet">${T("Use my crypto wallet", "اپنا کرپٹو والیٹ استعمال کریں")}</button></div>
     <p class="muted small">No wallet? No problem. Entering with email creates a ticket wallet for you behind the scenes. You can move tickets to your own wallet any time.</p>` : ""}
     <div class="row">
       ${stage >= 1 ? `<button class="ghost" id="aCal">Add to calendar</button><button class="ghost" id="aShare">Share event</button>` : ""}
       ${result === "wait" ? `<button class="ghost" id="aNotify">${S.notify ? "We'll email you" : "Notify me if a ticket frees up"}</button>` : ""}
       ${stage === 1 ? `<button class="ghost" data-go2="create">See what's happening (organizer view)</button>` : ""}
       ${myT && !myT.used ? `<button class="ghost" id="aReturn">Can't go? Return for refund</button>` : ""}
-      ${d && me && !myT && !S.myRefunded ? `<button id="aRefund">Get my deposit back</button>` : ""}
+      ${d && me && !myT && !S.myRefunded ? `<button id="aRefund">${T("Get my deposit back", "اپنی رقم واپس لیں")}</button>` : ""}
     </div></div>`;
   if (myT && window.QRCode) new QRCode($("#myqr"), { text: `ticketalot:demo:${myT.id}:${myT.owner}`, width: 140, height: 140 });
   const en = $("#aEnter"); if (en) en.onclick = () => {
@@ -503,6 +508,17 @@ $("#tourAgain").onclick = () => { $("#help").hidden = true; showTour(); };
 let toured = false; try { toured = localStorage.getItem("ticketalot_toured") === "1"; } catch {}
 if (!toured) setTimeout(showTour, 400);
 const _sT = showTab; showTab = function (id) { _sT(id); if (!$("#help").hidden) openHelp(); };
+
+// ================= LANGUAGE: English / Urdu (RESEARCH.md round 4) =================
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-ur]").forEach((el) => { if (el.dataset.en == null) el.dataset.en = el.textContent; el.textContent = LANG === "ur" ? el.dataset.ur : el.dataset.en; });
+  document.querySelectorAll("[data-urhtml]").forEach((el) => { if (el.dataset.enhtml == null) el.dataset.enhtml = el.innerHTML; el.innerHTML = LANG === "ur" ? el.dataset.urhtml : el.dataset.enhtml; });
+  $("#langBtn").textContent = LANG === "ur" ? "English" : "اردو";
+  if (curTab === "attend") renderAttend();
+}
+$("#langBtn").onclick = () => { LANG = LANG === "ur" ? "en" : "ur"; try { localStorage.setItem("ticketalot_lang", LANG); } catch {} applyLang(); };
+applyLang();
 
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "home"));
 showTab(location.hash.slice(1) || "home"); render();

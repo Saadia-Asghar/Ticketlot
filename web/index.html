@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ticket-a-Lot</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0b10;--panel:#15151d;--line:#262633;--txt:#ececf1;--mut:#9a9aab;--red:#e84142;--ok:#2ecc71;--gold:#f5b041}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 Inter,sans-serif}
@@ -49,6 +49,11 @@ tr.flag{background:rgba(232,65,66,.08)}.kv td:first-child{color:var(--mut);width
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--ok);color:#000;padding:10px 18px;border-radius:10px;font-weight:600;transition:.25s;max-width:90vw;z-index:9}
 #toast.show{transform:translateX(-50%)}#toast.bad{background:var(--red);color:#fff}
 a{color:#ff7a7b}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.who div{background:#0f0f15;border-radius:10px;padding:12px}.who b{display:block}.who span{color:var(--mut);font-size:13px}
+.next{margin:0;padding-left:20px;color:var(--mut)}.next li{margin:5px 0}.next b{color:var(--txt)}
+.pkr{color:var(--mut);font-weight:400;font-size:12px;margin-left:6px}
+html[lang=ur] [data-ur],html[lang=ur] [data-urhtml],html[lang=ur] .ur{font-family:"Noto Nastaliq Urdu",serif;line-height:2;direction:rtl}
+html[lang=ur] .pcard{text-align:right}
 .cost{background:#0f0f15;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;max-width:460px}
 .cost div{display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)}.cost div b{color:var(--txt)}.cost .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;color:var(--txt);font-weight:600}
 .enter{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;max-width:640px}.small{font-size:13px}
@@ -89,28 +94,29 @@ a{color:#ff7a7b}
   <div><div class="logo">Ticket-a-<b>Lot</b></div><div class="tag">No bots. No scalpers. A fair draw anyone can check, on Avalanche.</div></div>
   <span class="sp"></span>
   <div class="topnav">
-    <button class="ghost" data-go="home">Home</button>
-    <button class="ghost" data-go="attend">Attend</button>
-    <button class="ghost" data-go="wallet">Wallet setup</button>
-    <button class="ghost" data-go="create">Organize</button>
-    <button class="ghost" data-go="gate">Gate</button>
-    <button class="ghost" data-go="verify">Verify</button>
+    <button class="ghost" data-go="home" data-ur="ہوم">Home</button>
+    <button class="ghost" data-go="attend" data-ur="ٹکٹ لیں">Attend</button>
+    <button class="ghost" data-go="wallet" data-ur="والیٹ سیٹ اپ">Wallet setup</button>
+    <button class="ghost" data-go="create" data-ur="ایونٹ بنائیں">Organize</button>
+    <button class="ghost" data-go="gate" data-ur="گیٹ">Gate</button>
+    <button class="ghost" data-go="verify" data-ur="تصدیق">Verify</button>
     <button class="ghost" data-go="chain">Fuji</button>
   </div>
+  <button class="ghost" id="langBtn" title="Switch language">اردو</button>
   <button class="ghost" id="helpBtn" title="Help for this page">? Help</button>
   <button id="connect">Connect Core Wallet</button>
 </header>
 <main>
   <section id="t-home">
     <div class="hero">
-      <h1>Get in fairly. <span>Every time.</span></h1>
-      <p>Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
+      <h1 data-urhtml="ہر بار <span>منصفانہ داخلہ</span>">Get in fairly. <span>Every time.</span></h1>
+      <p data-ur="ٹکٹ-اے-لاٹ 'جو پہلے آئے وہ پائے' کی جگہ ایسی منصفانہ قرعہ اندازی لاتا ہے جسے کوئی بھی جانچ سکتا ہے۔ نہ بوٹس، نہ جعلی ٹکٹ، نہ بلیک میں مہنگے ٹکٹ، اور اگر آپ نہ جیتیں تو پوری رقم واپس۔">Ticket-a-Lot replaces "fastest finger wins" with a fair draw that anyone can check. No bots, no fake tickets, no scalper prices, and if you don't win you get every rupee back.</p>
       <div class="persona">
-        <button class="pcard" data-go="attend"><b>I want a ticket</b><small>Enter a draw, track your status, check if a ticket is real</small></button>
-        <button class="pcard" data-go="wallet"><b>New to crypto?</b><small>Set up a wallet in 3 minutes with a step-by-step guide</small></button>
-        <button class="pcard" data-go="create"><b>I'm organizing</b><small>Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
-        <button class="pcard" data-go="gate"><b>I'm at the gate</b><small>Scan tickets with a clear yes or no, see how many are inside</small></button>
-        <button class="pcard" data-go="verify"><b>I want proof</b><small>Check for yourself that the draw wasn't rigged</small></button>
+        <button class="pcard" data-go="attend"><b data-ur="مجھے ٹکٹ چاہیے">I want a ticket</b><small data-ur="قرعہ اندازی میں حصہ لیں، اپنا نتیجہ دیکھیں، چیک کریں کہ ٹکٹ اصلی ہے">Enter a draw, track your status, check if a ticket is real</small></button>
+        <button class="pcard" data-go="wallet"><b data-ur="کرپٹو میں نئے ہیں؟">New to crypto?</b><small data-ur="قدم بہ قدم رہنمائی کے ساتھ 3 منٹ میں والیٹ بنائیں">Set up a wallet in 3 minutes with a step-by-step guide</small></button>
+        <button class="pcard" data-go="create"><b data-ur="میں ایونٹ کروا رہا ہوں">I'm organizing</b><small data-ur="ایک جملے میں سیٹیں طے کریں، بوٹس روکیں، قرعہ اندازی کریں">Set up seats or a drop in one sentence, stop bots, run the draw</small></button>
+        <button class="pcard" data-go="gate"><b data-ur="میں گیٹ پر ہوں">I'm at the gate</b><small data-ur="ٹکٹ اسکین کریں اور صاف ہاں یا نہیں دیکھیں">Scan tickets with a clear yes or no, see how many are inside</small></button>
+        <button class="pcard" data-go="verify"><b data-ur="مجھے ثبوت چاہیے">I want proof</b><small data-ur="خود دیکھیں کہ قرعہ اندازی میں دھاندلی نہیں ہوئی">Check for yourself that the draw wasn't rigged</small></button>
       </div>
     </div>
     <div class="grid3">
@@ -118,7 +124,29 @@ a{color:#ff7a7b}
       <div class="card"><h3>How it works</h3><p class="muted">1. Enter during the open window (speed doesn't matter). 2. AI flags bots and the organizer confirms. 3. A sealed random draw picks winners. 4. Winners get a QR ticket. Everyone else gets a refund or a place on the waitlist.</p></div>
       <div class="card"><h3>Why you can trust it</h3><p class="muted">Tickets live on the Avalanche blockchain. Seats can't be oversold, a ticket can't be copied or used twice, resale is capped, and the draw can be re-checked by anyone.</p></div>
     </div>
-    <div class="card faq"><h3>Common questions</h3>
+    <div class="card">
+      <h3>Who uses Ticket-a-Lot</h3>
+      <div class="who">
+        <div><b>University societies & GDG chapters</b><span>Workshop seats, concert passes, dinners. Replaces Google Forms and WhatsApp payment screenshots.</span></div>
+        <div><b>Hackathons & conferences</b><span>Limited participant slots and swag, picked in a way applicants can check.</span></div>
+        <div><b>Concert & festival promoters</b><span>High-demand shows without fake tickets or overselling.</span></div>
+        <div><b>Brands & small businesses</b><span>Limited merch and product drops that bots can't win.</span></div>
+        <div><b>Sponsors</b><span>Giveaways and VIP meet-and-greets with public proof of a fair pick.</span></div>
+        <div><b>Students & fans</b><span>An equal chance, a guaranteed refund, and it works in Urdu with just an email.</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Coming next</h3>
+      <ul class="next">
+        <li><b>Pay with JazzCash or Easypaisa</b>: no crypto purchase needed</li>
+        <li><b>Results on WhatsApp</b>: no more missed emails</li>
+        <li><b>Student email check (.edu.pk)</b>: one entry per student</li>
+        <li><b>Offline gate mode</b>: keeps scanning when venue internet drops</li>
+        <li><b>Group entry</b>: enter with up to 3 friends and win together</li>
+        <li><b>Automatic refunds if an event is cancelled</b></li>
+      </ul>
+    </div>
+    <div class="card faq"><h3 data-ur="عام سوالات">Common questions</h3>
       <details><summary>Do I need crypto to use this?</summary><p>No. Enter with your name and email and a ticket wallet is created for you. People who already have a wallet can use it instead.</p></details>
       <details><summary>What does it cost?</summary><p>The ticket price is held as a deposit, plus a tiny network fee (about 0.001 AVAX). You see the full total before you enter. If you don't win, the deposit comes back in full.</p></details>
       <details><summary>Does entering first give me a better chance?</summary><p>No. Everyone who enters during the window has the same chance, so there's no need to rush or refresh.</p></details>
