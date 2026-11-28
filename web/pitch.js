@@ -110,7 +110,7 @@ const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF()
   const copy = document.querySelector("#t-home .home-copy");
   const h1 = copy?.querySelector("h1"), p = copy?.querySelector("p");
   if (h1) { h1.innerHTML = `Tickets you truly <span>own</span>.`; h1.removeAttribute("data-urhtml"); delete h1.dataset.enhtml; }
-  if (p) { p.textContent = "NFT tickets on Avalanche. No fakes, no scalpers, paid in AVAX."; p.dataset.en = p.textContent; p.removeAttribute("data-ur"); }
+  if (p) { p.textContent = "Sell event tickets as NFTs on Avalanche, or run a fair draw. No fakes, no scalpers."; p.dataset.en = p.textContent; p.removeAttribute("data-ur"); }
   h1?.insertAdjacentHTML("beforebegin", `<div class="chainpills"><span><i class="dot"></i>Live on Avalanche Fuji</span><span>NFT tickets</span><span>${AVAX_COIN}Pay in AVAX</span></div>`);
   // Tiki's tiles: both ways in (tickets and draw), and "create an event"
   document.querySelectorAll("#t-home .stage-wrap *").forEach((el) => {
@@ -124,6 +124,17 @@ const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF()
   const link = `https://testnet.snowtrace.io/address/${CONTRACT_ADDRESS}`;
   const pitch = `
   <section class="pitch">
+    <div class="card start-here">
+      <div class="sh-grid">
+        <div><small>The problem</small><b>Fake tickets, scalpers and bots</b><span>Screenshots get sold twice. Bots buy everything, then resell at 5×.</span></div>
+        <div><small>What Ticket-Lot does</small><b>Sell tickets as NFTs on Avalanche</b><span>Each ticket lives in the buyer's wallet. Can't be faked, resale is capped.</span></div>
+        <div><small>Plus</small><b>Run fair draws</b><span>For giveaways and sold-out events. Anyone can check the winners.</span></div>
+      </div>
+      <div class="sh-cta">
+        <button data-pgo="explore">I want a ticket</button>
+        <button data-pgo="chain" class="ghost">I'm an organizer: sell tickets or run a draw</button>
+      </div>
+    </div>
     <div class="card pitch-main">
       <h2>Why on Avalanche?</h2>
       <p class="lead">The rules live in a smart contract, not a company database.</p>

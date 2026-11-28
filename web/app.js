@@ -287,7 +287,7 @@ $("#cView").onclick = async () => {
   if (!need()) return; const id = $("#cId").value, e = await contract.events(id);
   const order = await contract.getOrder(id), ents = await contract.getEntrants(id);
   const drawn = Number(e.phase) === 1, ok = drawn && ethers.keccak256(e.seed) === e.seedCommit;
-  $("#chainView").innerHTML = `<b>${e.name}</b> · cap ${e.capacity} · ${ethers.formatEther(e.price)} AVAX · ${ents.length} registered · ${drawn ? "Drawn" : "Registration open"}<br>
+  $("#chainView").innerHTML = `<b>${esc2(e.name)}</b> · cap ${e.capacity} · ${ethers.formatEther(e.price)} AVAX · ${ents.length} registered · ${drawn ? "Drawn" : "Registration open"}<br>
     commit <span class="mono">${e.seedCommit}</span><br>${drawn ? `${ok ? "" : ""} seed matches commitment · randomness <span class="mono">${e.randomness}</span><br>Winners: ${order.slice(0, Number(e.capacity)).map(short).join(", ") || "—"}` : ""}`;
 };
 
@@ -532,12 +532,12 @@ function esc2(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 const COLORS = ["#6a4be0", "#8fe3b0", "#a7d8f2", "#cdeb6e", "#f5a9d6", "#ffd166", "#ffb999", "#1f1a33"];
 // Sample events so the page isn't empty. Covers are drawn with CSS unless an image is uploaded.
 const EVENTS = [
-  { name: "GIKI Avalanche Tech Talk", kind: "Event tickets", capacity: 20, price: 0.1, maxResalePct: 110, minutes: 10, date: "Sat 28 Nov, 6:00 PM", venue: "GIKI Auditorium", tagline: "How Avalanche powers real apps", color: "#a7d8f2", entered: 143 },
-  { name: "Solidity Workshop", kind: "Workshop seats", capacity: 15, price: 0.05, maxResalePct: 100, minutes: 30, date: "Sun 29 Nov, 11:00 AM", venue: "FCSE Lab 3", tagline: "Write and deploy your first contract on Fuji", color: "#8fe3b0", entered: 61 },
-  { name: "BASECAMP Hoodie Drop", kind: "Product drop", capacity: 30, price: 0.5, maxResalePct: 120, minutes: 15, date: "Online · closes Fri", venue: "Pickup at GIKI", tagline: "Limited-run hoodies, one per person", color: "#f5a9d6", entered: 212 },
-  { name: "Campus Music Night", kind: "Event tickets", capacity: 300, price: 0.3, maxResalePct: 110, minutes: 60, date: "Fri 4 Dec, 8:00 PM", venue: "GIKI Sports Complex", tagline: "Open-air concert with student bands", color: "#ffd166", entered: 1290 },
-  { name: "Meet the Speakers", kind: "VIP experience", capacity: 5, price: 0.2, maxResalePct: 100, minutes: 60, date: "Sat 28 Nov, 1:00 PM", venue: "Faculty Club", tagline: "Lunch with the BASECAMP mentors", color: "#cdeb6e", entered: 88 },
-  { name: "Sponsor Giveaway: Hardware Wallets", kind: "Sponsor giveaway", capacity: 10, price: 0, maxResalePct: 100, minutes: 120, date: "Draw on Sat 28 Nov", venue: "Online", tagline: "Free entry, 10 winners", color: "#ffb999", entered: 534 },
+  { img: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=70&auto=format&fit=crop", name: "GIKI Avalanche Tech Talk", kind: "Event tickets", capacity: 20, price: 0.1, maxResalePct: 110, minutes: 10, date: "Sat 28 Nov, 6:00 PM", venue: "GIKI Auditorium", tagline: "How Avalanche powers real apps", color: "#a7d8f2", entered: 143 },
+  { img: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&q=70&auto=format&fit=crop", name: "Solidity Workshop", kind: "Workshop seats", capacity: 15, price: 0.05, maxResalePct: 100, minutes: 30, date: "Sun 29 Nov, 11:00 AM", venue: "FCSE Lab 3", tagline: "Write and deploy your first contract on Fuji", color: "#8fe3b0", entered: 61 },
+  { img: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=70&auto=format&fit=crop", name: "BASECAMP Hoodie Drop", kind: "Product drop", capacity: 30, price: 0.5, maxResalePct: 120, minutes: 15, date: "Online · closes Fri", venue: "Pickup at GIKI", tagline: "Limited-run hoodies, one per person", color: "#f5a9d6", entered: 212 },
+  { img: "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&q=70&auto=format&fit=crop", name: "Campus Music Night", kind: "Event tickets", capacity: 300, price: 0.3, maxResalePct: 110, minutes: 60, date: "Fri 4 Dec, 8:00 PM", venue: "GIKI Sports Complex", tagline: "Open-air concert with student bands", color: "#ffd166", entered: 1290 },
+  { img: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&q=70&auto=format&fit=crop", name: "Meet the Speakers", kind: "VIP experience", capacity: 5, price: 0.2, maxResalePct: 100, minutes: 60, date: "Sat 28 Nov, 1:00 PM", venue: "Faculty Club", tagline: "Lunch with the BASECAMP mentors", color: "#cdeb6e", entered: 88 },
+  { img: "https://images.unsplash.com/photo-1531058020387-3be344556be6?w=800&q=70&auto=format&fit=crop", name: "Sponsor Giveaway: Hardware Wallets", kind: "Sponsor giveaway", capacity: 10, price: 0, maxResalePct: 100, minutes: 120, date: "Draw on Sat 28 Nov", venue: "Online", tagline: "Free entry, 10 winners", color: "#ffb999", entered: 534 },
 ];
 let catFilter = "All";
 function coverHTML(ev, extra = "") {

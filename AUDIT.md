@@ -60,3 +60,9 @@ Not tested: the same flows with two real Supabase accounts on two devices, and o
 
 ## Deployment (28 Nov 2026)
 The new contract (GitHub version, 41/41 tests) is live on Fuji at [0x760888773371AdA445Daca58C8DC1b115A30f879](https://testnet.snowtrace.io/address/0x760888773371AdA445Daca58C8DC1b115A30f879). Every function in the ABI is in the deployed code. The first version (0x2603…03E0) stays on-chain but the site no longer uses it.
+
+## Audit, 28 Nov 2026 (evening)
+- Contract: 41/41 tests pass. The deployed contract at 0x7608…f879 contains every function in the ABI.
+- Fixed: event names read from the blockchain were put into the page unescaped on the Live on Fuji page, so anyone could create an event whose name injects HTML. They are now escaped (fuji.js and app.js chainView).
+- Checked: My tickets reads ownership straight from the contract (ownerOf, tickets), so it cannot show a ticket the wallet does not own.
+- Event photos load from images.unsplash.com over https and pass the existing safeImg check.
