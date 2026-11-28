@@ -627,3 +627,13 @@ ul.ticks li::before{content:"";position:absolute;left:6px;top:12px;width:10px;he
 .reqs div{background:var(--ok-soft);border-radius:16px;padding:var(--s3) var(--s3) var(--s3) 40px;display:flex;flex-direction:column;gap:4px;position:relative}
 .reqs div::before{content:"";position:absolute;left:16px;top:18px;width:10px;height:6px;border-left:3px solid var(--ok);border-bottom:3px solid var(--ok);transform:rotate(-45deg)}
 .reqs span{color:var(--mut);font-size:14px}.reqs a{color:var(--pur-deep);font-weight:700}
+/* pitch.js: AVAX coin, wallet-first sign-in, two-line tile */
+svg.avax{width:1.05em;height:1.05em;vertical-align:-0.15em;margin-right:5px;flex:none}
+.chainpills span svg.avax{margin-right:0}
+.why3 div svg.avax{width:22px;height:22px}
+.tile-sub{display:block;font-size:.55em;font-weight:700;opacity:.8;margin-top:2px}
+.wallet-first{display:flex;flex-direction:column;gap:6px;margin:var(--s3) 0}
+.wallet-first #wfConnect{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+details.email-opt{border:2px solid var(--line);border-radius:var(--r-btn);padding:0 var(--s3);margin-bottom:var(--s3)}
+details.email-opt summary{cursor:pointer;padding:var(--s3) 0;color:var(--mut);font-weight:700}
+details.email-opt[open]{padding-bottom:var(--s3)}

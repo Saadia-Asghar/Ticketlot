@@ -44,17 +44,62 @@ renderExplore = function () {
   });
 };
 
+// ---------- AVAX coin: shown next to every crypto price ----------
+const AVAX_COIN = `<svg class="avax" viewBox="0 0 32 32" aria-label="AVAX" role="img"><circle cx="16" cy="16" r="16" fill="#e84142"/><path d="M20.6 21.6h3.1c.6 0 .9-.6.6-1.1L19.8 13c-.3-.5-1-.5-1.3 0l-1.5 2.6c-.2.4-.2.8 0 1.2l2.4 4.2c.3.4.7.6 1.2.6zM12.2 21.6h4.3c.5 0 .9-.3 1.1-.7l.3-.6c.2-.4.2-.8 0-1.2L13.3 11c-.3-.5-1-.5-1.3 0L7.7 18.6l-.2.4c-.3.5.1 1.1.6 1.1h.1l3.9 1.5z" fill="#fff"/></svg>`;
+function coinify(root) {
+  root?.querySelectorAll(".evbody .ft > span:first-child, .cost b, .fbody span, .kpi b").forEach((el) => {
+    if (el.dataset.coin || !/AVAX/.test(el.textContent)) return;
+    el.dataset.coin = 1; el.insertAdjacentHTML("afterbegin", AVAX_COIN);
+  });
+}
+const _rxC = renderExplore; renderExplore = function () { _rxC(); coinify(document.getElementById("t-explore")); };
+const _rAC = renderAttend; renderAttend = function () { _rAC(); coinify(document.getElementById("attendBody")); };
+
+// ---------- Sign-in: wallet first, email as a quiet option ----------
+function walletFirstLogin() {
+  const form = document.querySelector("#t-login .welcome-form"); if (!form || form.dataset.wf) return;
+  const pass = form.querySelector("#lPass"); if (!pass) return;   // signed in: account view, nothing to change
+  form.dataset.wf = 1;
+  // everything from the name label up to the "create account" line becomes the email option
+  const parts = [...form.children].filter((el) => !el.matches("h2, .signin-demo"));
+  const wallet = document.createElement("div"); wallet.className = "wallet-first";
+  wallet.innerHTML = `<button class="stage-cta welcome-cta" id="wfConnect">${AVAX_COIN}<span>Connect Core Wallet</span></button>
+    <p class="muted small">Your tickets live in your wallet. No password. <button class="linkish" data-pgo="wallet">New to wallets?</button></p>
+    <p class="muted small" id="wfStatus"></p>`;
+  const det = document.createElement("details"); det.className = "email-opt"; det.innerHTML = `<summary>Use email instead</summary>`;
+  const h2 = form.querySelector("h2"); if (h2) h2.textContent = "Sign in";
+  (h2 || form.firstChild).after(wallet); wallet.after(det); parts.forEach((p) => det.appendChild(p));
+  wallet.querySelector("[data-pgo]").onclick = () => showTab("wallet");
+  wallet.querySelector("#wfConnect").onclick = async () => {
+    const st = document.getElementById("wfStatus");
+    if (!window.ethereum) { st.textContent = "No wallet found in this browser. Install Core Wallet, or use email below."; return; }
+    try {
+      const [addr] = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const msg = `Sign in to Ticket-a-Lot\nWallet: ${addr}\nTime: ${new Date().toISOString()}`;
+      const sig = await window.ethereum.request({ method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), addr] });
+      if (ethers.verifyMessage(msg, sig).toLowerCase() !== addr.toLowerCase()) { st.textContent = "That signature didn't match the wallet."; return; }
+      const me = getMe(); me.wallet = addr.toLowerCase(); saveMe(me);
+      if (!A.user) { A.user = A.profile = { name: me.name || addr.slice(0, 6) + "…" + addr.slice(-4), email: me.email || "", wallet: me.wallet, role: A.role || null }; if (typeof saveDemo === "function") saveDemo(); }
+      else if (A.profile) A.profile.wallet = me.wallet;
+      paintUser(); st.textContent = `Signed in as ${addr.slice(0, 6)}…${addr.slice(-4)}. Add an email below only if you want to use other devices.`;
+      toast("Wallet connected");
+    } catch (e) { st.textContent = e.message || "Wallet request cancelled"; }
+  };
+}
+const _showWF = showTab; showTab = function (id) { _showWF(id); if (curTab === "login") setTimeout(walletFirstLogin, 0); };
+const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF(); setTimeout(walletFirstLogin, 0); };
+
 // ---------- Homepage ----------
 (function buildPitch() {
   const copy = document.querySelector("#t-home .home-copy");
   const h1 = copy?.querySelector("h1"), p = copy?.querySelector("p");
   if (h1) { h1.innerHTML = `Tickets you truly <span>own</span>.`; h1.removeAttribute("data-urhtml"); delete h1.dataset.enhtml; }
-  if (p) { p.textContent = "An NFT ticketing platform on Avalanche. Sell tickets that can't be faked or scalped, check people in once, get paid by smart contract, and switch on a fair draw when demand is too high."; p.dataset.en = p.textContent; p.removeAttribute("data-ur"); }
-  h1?.insertAdjacentHTML("beforebegin", `<div class="chainpills"><span><i class="dot"></i>Live on Avalanche Fuji</span><span>NFT tickets (ERC-721)</span><span>Smart-contract payments</span></div>`);
-  // Tiki's tiles: tickets first, the draw is one option
+  if (p) { p.textContent = "NFT tickets on Avalanche. No fakes, no scalpers, paid in AVAX."; p.dataset.en = p.textContent; p.removeAttribute("data-ur"); }
+  h1?.insertAdjacentHTML("beforebegin", `<div class="chainpills"><span><i class="dot"></i>Live on Avalanche Fuji</span><span>NFT tickets</span><span>${AVAX_COIN}Pay in AVAX</span></div>`);
+  // Tiki's tiles: both ways in (tickets and draw), and "create an event"
   document.querySelectorAll("#t-home .stage-wrap *").forEach((el) => {
     if (el.children.length) return;
-    if (/^\s*Enter a draw\s*$/i.test(el.textContent)) el.textContent = "Get tickets";
+    if (/^\s*(Enter a draw|Get tickets)\s*$/i.test(el.textContent)) el.innerHTML = `Get tickets<small class="tile-sub">or enter a draw</small>`;
     else if (/^\s*Create a draw\s*$/i.test(el.textContent)) el.textContent = "Create an event";
   });
   const firstLink = copy?.querySelector(".home-links li button");
@@ -64,24 +109,23 @@ renderExplore = function () {
   const pitch = `
   <section class="pitch">
     <div class="card pitch-main">
-      <h2>Why on Avalanche, and not a normal ticket site?</h2>
-      <p class="lead">A normal site keeps tickets in its own database: they can be screenshotted, resold at any price, and refunds depend on someone answering emails. Here the rules live in a smart contract nobody can quietly change.</p>
+      <h2>Why on Avalanche?</h2>
+      <p class="lead">The rules live in a smart contract, not a company database.</p>
       <div class="why3">
-        <div><b>Your ticket is an NFT</b><span>It sits in your wallet, not in our database. One owner, can't be copied or photoshopped.</span></div>
-        <div><b>Scalping blocked by code</b><span>Tickets only move through the contract, at or below the organizer's resale cap.</span></div>
-        <div><b>One scan, one entry</b><span>Check-in is written on-chain with a one-time code, so a screenshot or a second scan can't get in.</span></div>
-        <div><b>Money held by the contract</b><span>Refunds, cancellations and payouts follow fixed rules. If an organizer disappears, buyers still get their money back.</span></div>
-        <div><b>Fair draw when it's sold out</b><span>For hot events, a provably fair draw replaces the queue race. Anyone can re-check the result.</span></div>
-        <div><b>Fast and cheap</b><span>Avalanche confirms in about 2 seconds for a fraction of a cent, so it works even for a Rs 500 workshop seat.</span></div>
+        <div><b>You own the ticket</b><span>An NFT in your wallet. Can't be copied.</span></div>
+        <div><b>No scalping</b><span>Resale is capped by code.</span></div>
+        <div><b>One scan, one entry</b><span>Screenshots don't work.</span></div>
+        <div><b>Safe money</b><span>Refunds paid by the contract.</span></div>
+        <div><b>Fair draw</b><span>For sold-out events. Anyone can check it.</span></div>
+        <div>${AVAX_COIN}<b>Paid in AVAX</b><span>About 2 seconds, under a cent in fees.</span></div>
       </div>
     </div>
     <div class="pitch-two">
-      <div class="card"><h3>Two ways to give out tickets</h3>
-        <div class="modecards"><div><b>NFT tickets</b><span>Buy instantly until sold out, one per wallet. For most events.</span></div>
-        <div><b>Fair draw</b><span>Everyone enters, a verifiable random draw picks winners, the rest are refunded. For sold-out events, drops and giveaways.</span></div></div>
-        <p class="muted small">Both include capped resale, gifting, refund policies, waitlists and QR check-in.</p></div>
+      <div class="card"><h3>Two ways in</h3>
+        <div class="modecards"><div><b>Get a ticket</b><span>Buy instantly until sold out.</span></div>
+        <div><b>Enter a draw</b><span>Win fairly, or get refunded.</span></div></div></div>
       <div class="card"><h3>What makes it different</h3>
-        <ul class="ticks"><li>Real ownership: tickets are NFTs in the attendee's wallet</li><li>Rules enforced by a smart contract, not by trust</li><li>A fair draw with public proof, which most platforms don't have</li><li>AI sets up events in one sentence and flags bots</li><li>No crypto knowledge needed: email sign-up, Urdu, rupee prices</li></ul>
+        <ul class="ticks"><li>Tickets you actually own</li><li>Rules enforced on-chain</li><li>Provably fair draws</li><li>AI sets up events and flags bots</li></ul>
         <button class="ghost" data-pgo="why">Full comparison with other ticketing</button></div>
     </div>
     <div class="card pitch-hack">
