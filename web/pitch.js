@@ -172,7 +172,7 @@ async function switchWallet() {
     const [addr] = await window.ethereum.request({ method: "eth_accounts" });
     if (addr) { useWallet(addr); toast("Wallet switched to " + addr.slice(0, 6) + "…" + addr.slice(-4)); }
     if (curTab === "chain") $("#connect").onclick();
-  } catch (e) { toast(e.code === 4001 ? "You cancelled it in your wallet." : (e.message || "Couldn't switch wallet"), true); }
+  } catch (e) { toast("Open Core, click your account name at the top and pick another account. The site will follow it.", false); }
 }
 // Forget the wallet on this site.
 async function disconnectWallet() {
