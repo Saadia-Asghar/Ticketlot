@@ -1,5 +1,7 @@
 # Ticket-a-Lot 🔺
 
+**Recording the demo?** See [DEMO.md](DEMO.md) for the 3-minute script.
+
 **Live site:** https://ticketlot.vercel.app
 
 **Smart contract (Avalanche Fuji):** `0x760888773371AdA445Daca58C8DC1b115A30f879`, see [Snowtrace](https://testnet.snowtrace.io/address/0x760888773371AdA445Daca58C8DC1b115A30f879)
