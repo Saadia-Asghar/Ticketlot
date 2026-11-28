@@ -1,2 +1,6 @@
 .claude/
 node_modules/
+# local secrets: never commit real env files (the template below is safe)
+.env
+.env.*
+!.env.example

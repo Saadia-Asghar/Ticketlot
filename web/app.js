@@ -15,7 +15,7 @@ const ABI = [
   "function flag(uint256 id,address user,string reason)",
   "function draw(uint256 id,bytes32 seed)",
   "function claimRefund(uint256 id)",
-  "function checkIn(uint256 tokenId)",
+  "function checkIn(uint256 tokenId,uint256 deadline,bytes holderSig)",
   "function listForResale(uint256 tokenId,uint256 price)",
   "function eventCount() view returns (uint256)",
   "function events(uint256) view returns (address organizer,string name,uint32 capacity,uint96 price,uint16 maxResaleBps,uint64 regDeadline,bytes32 seedCommit,bytes32 seed,bytes32 randomness,uint8 phase,uint32 issued,uint32 waitlistCursor,uint256 proceeds)",
@@ -298,12 +298,12 @@ document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { $
 let verified = false;
 function guide() {
   const myTicket = S.tickets.find((t) => t.owner === S.me);
-  const g = !S.ev ? { step: 1, t: "<b>Step 1: describe what you're giving away.</b><br><span class='muted'>Pick an example or type your own, and the AI sets it up.</span>", b: "Set it up for me", go: "create", act: () => $("#agentGo").click() }
-    : !S.entrants.length ? { step: 2, t: "<b>Step 2: get people to sign up.</b><br><span class='muted'>Add a test crowd (it includes some bots) so you can see the AI catch them.</span>", b: "Add test crowd", go: "entries", act: () => { $("#simReg").click(); if (!S.me) $("#selfReg").click(); } }
-    : !S.drawn ? { step: 2, t: `<b>Step 3: run the fair draw.</b><br><span class='muted'>${S.entrants.filter((e) => e.flagged).length} suspicious entries are excluded. Untick any you think are real people first.</span>`, b: "Run the fair draw", go: "entries", act: () => $("#drawBtn").click() }
-    : curTab !== "tickets" && !verified && curTab !== "verify" ? { step: 3, t: `<b>The draw is done!</b> ${myTicket ? "<span class='warn'>You won a ticket.</span>" : S.me ? "You're on the waitlist this time." : ""}<br><span class='muted'>Next, see the QR tickets and try the entry gate.</span>`, b: "See tickets", go: "results", act: () => showTab("tickets") }
-    : !verified ? { step: 4, t: "<b>Step 5: prove the draw was fair.</b><br><span class='muted'>Anyone can redo the draw and check that they get the same winners.</span>", b: "Check fairness", go: "tickets", act: () => { showTab("verify"); $("#verifyBtn").click(); } }
-    : { step: 6, t: "<b>All done. The draw was verified as fair.</b><br><span class='muted'>Ready for the real thing? Run it on the Avalanche Fuji blockchain.</span>", b: "Go live on Fuji", go: "verify", act: () => showTab("chain") };
+  const g = !S.ev ? { step: 1, t: "<b>Step 1: describe what you're giving away.</b><br><span class='muted'>Pick an example or type your own.</span>", b: "Set it up for me", go: "create", act: () => $("#agentGo").click() }
+    : !S.entrants.length ? { step: 2, t: "<b>Step 2: get people to sign up.</b><br><span class='muted'>Add a test crowd and watch the AI catch the bots.</span>", b: "Add test crowd", go: "entries", act: () => { $("#simReg").click(); if (!S.me) $("#selfReg").click(); } }
+    : !S.drawn ? { step: 2, t: `<b>Step 3: run the fair draw.</b><br><span class='muted'>${S.entrants.filter((e) => e.flagged).length} flagged. Untick anyone real first.</span>`, b: "Run the fair draw", go: "entries", act: () => $("#drawBtn").click() }
+    : curTab !== "tickets" && !verified && curTab !== "verify" ? { step: 3, t: `<b>The draw is done!</b> ${myTicket ? "<span class='warn'>You won a ticket.</span>" : S.me ? "You're on the waitlist this time." : ""}<br><span class='muted'>Next: tickets and the gate.</span>`, b: "See tickets", go: "results", act: () => showTab("tickets") }
+    : !verified ? { step: 4, t: "<b>Step 5: prove the draw was fair.</b><br><span class='muted'>Re-run it and get the same winners.</span>", b: "Check fairness", go: "tickets", act: () => { showTab("verify"); $("#verifyBtn").click(); } }
+    : { step: 6, t: "<b>All done. The draw was verified as fair.</b><br><span class='muted'>Now try it on Avalanche Fuji.</span>", b: "Go live on Fuji", go: "verify", act: () => showTab("chain") };
   $("#guideTxt").innerHTML = g.t; $("#guideBtn").textContent = g.b; $("#guideBtn").onclick = g.act;
   const map = { create: 1, entries: 2, results: 3, tickets: 4, verify: 5 };
   document.querySelectorAll(".step").forEach((s) => { const n = map[s.dataset.go]; s.classList.toggle("done", n < g.step || (n === 5 && verified)); s.classList.toggle("on", s.dataset.go === curTab); });
@@ -327,7 +327,7 @@ showTab = function (id) {
 
 // ================= GUIDED FLOW: every page has Back / Next =================
 const FLOW = [
-  ["home", "Welcome", "What Ticket-a-Lot does"],
+  ["home", "Welcome", "What Ticket-Lot does"],
   ["why", "Why it's better", "Compared with other ticketing"],
   ["explore", "Browse events", "Find a draw to enter"],
   ["wallet", "Set up wallet", "Get ready to take part"],
@@ -368,18 +368,18 @@ async function renderWallet() {
   const done = [has, W.quiz, onFuji, funded, funded && W.quiz];
   const cur = done.indexOf(false);
   const steps = [
-    ["Install Core Wallet", has ? "Wallet found in this browser." : "Core is Avalanche's official wallet app. Add it to Chrome (or install it on your phone), then reload this page.",
+    ["Install Core Wallet", has ? "Wallet found in this browser." : "Avalanche's official wallet. Add it to Chrome, then reload.",
       has ? "" : `<a href="https://core.app" target="_blank"><button>Get Core Wallet </button></a> <button class="ghost" onclick="location.reload()">I installed it, check again</button>`],
-    ["Keep your recovery phrase safe", W.quiz ? "You know the golden rule: the recovery phrase is never typed into a website." : "When you create the wallet, Core shows 12–24 secret words. Write them on paper and keep them offline. Quick check:<br><b>A website says “enter your recovery phrase to claim your free ticket”. What do you do?</b>",
+    ["Keep your recovery phrase safe", W.quiz ? "Golden rule: never type it into a website." : "Write the secret words on paper. Quick check:<br><b>A site asks for your phrase to claim a free ticket. You…</b>",
       W.quiz ? "" : `<button class="ghost" id="q1">Type it in</button> <button class="ghost" id="q2">Close the site, it's a scam</button>`],
-    ["Connect and switch to Fuji", onFuji ? `Connected as <span class="mono">${short(W.addr)}</span> on Fuji, the free practice network.` : W.addr ? "Connected, but you're on a different network. One tap switches you to Fuji." : "Connect lets this site see your address (not your money). Your wallet will ask you to approve.",
+    ["Connect and switch to Fuji", onFuji ? `Connected as <span class="mono">${short(W.addr)}</span> on Fuji.` : W.addr ? "Wrong network. One tap switches you." : "Shares your address, not your money.",
       onFuji ? "" : `<button id="wConnect">${W.addr ? "Switch to Fuji" : "Connect wallet"}</button>`],
-    ["Get free test AVAX", funded ? `You have ${W.bal.toFixed(3)} test AVAX. That's enough for hundreds of entries.` : "Fuji AVAX is free practice money. Open the faucet, paste your address and request some. It arrives in a few seconds.",
+    ["Get free test AVAX", funded ? `You have ${W.bal.toFixed(3)} test AVAX.` : "Free practice money. Paste your address into the faucet.",
       funded ? "" : `<a href="https://build.avax.network/console/primary-network/faucet" target="_blank"><button>Open faucet </button></a> ${W.addr ? `<button class="ghost" id="wCopy">Copy my address</button>` : ""} <button class="ghost" id="wRe">Check again</button>`],
-    ["You're ready!", done[4] ? "All set. Every action shows a confirm screen in Core: check the amount, then tap Confirm." : "Finish the steps above.",
+    ["You're ready!", done[4] ? "All set. Check the amount before every Confirm." : "Finish the steps above.",
       done[4] ? `<button data-go3="attend">Enter a draw</button> <button class="ghost" data-go3="chain">Use the live contract</button>` : ""],
   ];
-  $("#wSteps").innerHTML = steps.map(([t, p, a], i) => `<div class="wstep ${done[i] ? "done" : i === cur ? "now" : "later"}"><div class="n">${done[i] ? "✓" : i + 1}</div><div><b>${t}</b><p>${p}</p><div class="row">${i === cur || i === 1 || i === 4 ? a : ""}</div></div></div>`).join("");
+  $("#wSteps").innerHTML = steps.map(([t, p, a], i) => `<div class="wstep ${done[i] ? "done" : i === cur ? "now" : "later"}"><div class="n">${done[i] ? `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : i + 1}</div><div><b>${t}</b><p>${p}</p><div class="row">${i === cur || i === 1 || i === 4 ? a : ""}</div></div></div>`).join("");
   const q1 = $("#q1"), q2 = $("#q2");
   if (q1) q1.onclick = () => toast("No! Anyone with your phrase can take everything. Never type it into a site.", true);
   if (q2) q2.onclick = () => { W.quiz = true; try { localStorage.setItem("ticketalot_quiz", "1"); } catch {} toast("Correct. Nobody legitimate ever needs your phrase."); renderWallet(); };
@@ -412,7 +412,7 @@ function renderAttend() {
     <p class="muted">${ev.capacity} spots · ${S.entrants.length} people entered · resale capped at ${ev.maxResalePct}% of the price</p>
     <div class="track">${steps.map((s, i) => `<div class="${i < stage || (i === 2 && d && me) ? "done" : i === stage ? "now" : ""}">${i + 1}. ${s}</div>`).join("")}</div>
     <p>${msg}</p>
-    ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random →</a></p>` : ""}
+    ${["wait", "lost", "refunded"].includes(result) ? `<p><a href="#verify">Why didn't I win? See proof that the draw was random</a></p>` : ""}
     ${myT ? `<div class="myticket"><div class="qr" id="myqr"></div><div><b>Ticket #${myT.id}</b><br><span class="muted">${myT.used ? "Already used at the gate" : "Valid. Works once at the gate."}</span></div></div>` : ""}
     ${stage === 0 && !d ? `
     <div class="cost"><div><span>${T("Deposit (refunded if you don't win)", "ڈپازٹ (نہ جیتنے پر واپس)")}</span><b>${ev.price} AVAX${pkr(ev.price)}</b></div><div><span>${T("Network fee", "نیٹ ورک فیس")}</span><b>~0.001 AVAX${pkr(0.001)}</b></div><div><span>${T("Platform fee", "پلیٹ فارم فیس")}</span><b>0 (beta)</b></div><div class="tot"><span>${T("Total today", "آج کل رقم")}</span><b>${(ev.price + 0.001).toFixed(3)} AVAX${pkr(ev.price + 0.001)}</b></div></div>
@@ -440,8 +440,8 @@ function renderAttend() {
   const aw = $("#aWallet"); if (aw) aw.onclick = () => { if (!window.ethereum) { toast("No wallet found yet. Let's set one up."); showTab("wallet"); } else { $("#selfReg").click(); renderAttend(); } };
   const cal = $("#aCal"); if (cal) cal.onclick = () => {
     const st = new Date(Date.now() + 86400000), fmt = (x) => x.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-    const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ticket-a-Lot//EN\r\nBEGIN:VEVENT\r\nUID:${Date.now()}@ticketalot\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${fmt(st)}\r\nDTEND:${fmt(new Date(+st + 7200000))}\r\nSUMMARY:${ev.name}\r\nDESCRIPTION:${myT ? "Your ticket #" + myT.id + ". Show the QR code at the gate." : "Draw result arrives by email."}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "ticket-a-lot.ics"; a.click(); toast("Calendar file downloaded");
+    const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ticket-Lot//EN\r\nBEGIN:VEVENT\r\nUID:${Date.now()}@ticketalot\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${fmt(st)}\r\nDTEND:${fmt(new Date(+st + 7200000))}\r\nSUMMARY:${ev.name}\r\nDESCRIPTION:${myT ? "Your ticket #" + myT.id + ". Show the QR code at the gate." : "Draw result arrives by email."}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "ticket-lot.ics"; a.click(); toast("Calendar file downloaded");
   };
   const sh = $("#aShare"); if (sh) sh.onclick = async () => { const url = location.origin + location.pathname + "#attend"; try { if (navigator.share) await navigator.share({ title: ev.name, url }); else { await navigator.clipboard.writeText(url); toast("Link copied. Paste it in your group chat."); } } catch {} };
   const nt = $("#aNotify"); if (nt) nt.onclick = () => { S.notify = true; toast("Done. You'll get an email the moment a ticket frees up."); renderAttend(); };
@@ -456,7 +456,7 @@ $("#chkBtn").onclick = () => {
   if (!t) return (out.innerHTML = `<div class="gateout bad" style="font-size:18px;padding:20px">Ticket #${id || "?"} does not exist. Don't pay for it.</div>`);
   const cap = (S.ev.price * S.ev.maxResalePct / 100).toFixed(3);
   out.innerHTML = t.used ? `<div class="gateout bad" style="font-size:18px;padding:20px">Real ticket, but it has <b>already been used</b>. Don't pay for it.</div>`
-    : `<div class="gateout ok" style="font-size:18px;padding:20px">Genuine ticket for ${S.ev.name}, not used yet.</div><p class="muted">Owner: <span class="mono">${short(t.owner)}</span>. Only buy it through Ticket-a-Lot resale. The maximum price is <b>${cap} AVAX</b>. Anyone asking for more is breaking the rules, and the transfer would be refused.</p>`;
+    : `<div class="gateout ok" style="font-size:18px;padding:20px">Genuine ticket for ${S.ev.name}, not used yet.</div><p class="muted">Owner: <span class="mono">${short(t.owner)}</span>. Only buy it through Ticket-Lot resale. The maximum price is <b>${cap} AVAX</b>. Anyone asking for more is breaking the rules, and the transfer would be refused.</p>`;
 };
 
 let gate = { ok: 0, bad: 0 };
@@ -496,9 +496,9 @@ $("#helpClose").onclick = () => ($("#help").hidden = true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#help").hidden = true; $("#tour").hidden = true; } });
 
 const TOUR = [
-  ["A fair draw, not a race", "Instead of fastest-finger-first, everyone who enters gets the same chance. Bots are filtered out and nobody can rig the result."],
-  ["Enter with just your email", "No crypto knowledge needed. You see the full cost first, and if you don't win you get your deposit back."],
-  ["Follow the Next button", "Every page has Back and Next at the bottom, and a Help button at the top. Let's start."],
+  ["A fair draw, not a race", "Everyone who enters gets the same chance. Bots are filtered out."],
+  ["Enter with just your email", "No crypto needed. Don't win? Your deposit comes back."],
+  ["Follow the Next button", "Back and Next sit at the bottom of every page."],
 ];
 let tourI = 0;
 const drawTour = () => { const [t, x] = TOUR[tourI]; $("#tourStep").textContent = "Quick tour · " + (tourI + 1) + " of " + TOUR.length; $("#tourTitle").textContent = t; $("#tourText").textContent = x; $("#tourNext").textContent = tourI === TOUR.length - 1 ? "Get started" : "Next"; };
@@ -523,31 +523,32 @@ $("#langBtn").onclick = () => { LANG = LANG === "ur" ? "en" : "ur"; try { localS
 applyLang();
 
 // ================= EVENTS GALLERY + CARD CUSTOMIZER =================
+// readable text colour for a flat fill: ink on light tiles, white on dark ones
+function inkOn(hex) { const h = String(hex || "").replace("#", ""); if (h.length !== 6) return "#1f1a33"; const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? "#1f1a33" : "#ffffff"; }
 function esc2(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-const COLORS = ["#e84142", "#7c3aed", "#2563eb", "#0d9488", "#16a34a", "#d97706", "#db2777", "#334155"];
+const COLORS = ["#6a4be0", "#8fe3b0", "#a7d8f2", "#cdeb6e", "#f5a9d6", "#ffd166", "#ffb999", "#1f1a33"];
 // Sample events so the page isn't empty. Covers are drawn with CSS unless an image is uploaded.
 const EVENTS = [
-  { name: "GIKI Avalanche Tech Talk", kind: "Event tickets", capacity: 20, price: 0.1, maxResalePct: 110, minutes: 10, date: "Sat 28 Nov, 6:00 PM", venue: "GIKI Auditorium", tagline: "How Avalanche powers real apps", color: "#e84142", entered: 143 },
-  { name: "Solidity Workshop", kind: "Workshop seats", capacity: 15, price: 0.05, maxResalePct: 100, minutes: 30, date: "Sun 29 Nov, 11:00 AM", venue: "FCSE Lab 3", tagline: "Write and deploy your first contract on Fuji", color: "#2563eb", entered: 61 },
-  { name: "BASECAMP Hoodie Drop", kind: "Product drop", capacity: 30, price: 0.5, maxResalePct: 120, minutes: 15, date: "Online · closes Fri", venue: "Pickup at GIKI", tagline: "Limited-run hoodies, one per person", color: "#7c3aed", entered: 212 },
-  { name: "Campus Music Night", kind: "Event tickets", capacity: 300, price: 0.3, maxResalePct: 110, minutes: 60, date: "Fri 4 Dec, 8:00 PM", venue: "GIKI Sports Complex", tagline: "Open-air concert with student bands", color: "#d97706", entered: 1290 },
-  { name: "Meet the Speakers", kind: "VIP experience", capacity: 5, price: 0.2, maxResalePct: 100, minutes: 60, date: "Sat 28 Nov, 1:00 PM", venue: "Faculty Club", tagline: "Lunch with the BASECAMP mentors", color: "#0d9488", entered: 88 },
-  { name: "Sponsor Giveaway: Hardware Wallets", kind: "Sponsor giveaway", capacity: 10, price: 0, maxResalePct: 100, minutes: 120, date: "Draw on Sat 28 Nov", venue: "Online", tagline: "Free entry, 10 winners", color: "#16a34a", entered: 534 },
+  { name: "GIKI Avalanche Tech Talk", kind: "Event tickets", capacity: 20, price: 0.1, maxResalePct: 110, minutes: 10, date: "Sat 28 Nov, 6:00 PM", venue: "GIKI Auditorium", tagline: "How Avalanche powers real apps", color: "#a7d8f2", entered: 143 },
+  { name: "Solidity Workshop", kind: "Workshop seats", capacity: 15, price: 0.05, maxResalePct: 100, minutes: 30, date: "Sun 29 Nov, 11:00 AM", venue: "FCSE Lab 3", tagline: "Write and deploy your first contract on Fuji", color: "#8fe3b0", entered: 61 },
+  { name: "BASECAMP Hoodie Drop", kind: "Product drop", capacity: 30, price: 0.5, maxResalePct: 120, minutes: 15, date: "Online · closes Fri", venue: "Pickup at GIKI", tagline: "Limited-run hoodies, one per person", color: "#f5a9d6", entered: 212 },
+  { name: "Campus Music Night", kind: "Event tickets", capacity: 300, price: 0.3, maxResalePct: 110, minutes: 60, date: "Fri 4 Dec, 8:00 PM", venue: "GIKI Sports Complex", tagline: "Open-air concert with student bands", color: "#ffd166", entered: 1290 },
+  { name: "Meet the Speakers", kind: "VIP experience", capacity: 5, price: 0.2, maxResalePct: 100, minutes: 60, date: "Sat 28 Nov, 1:00 PM", venue: "Faculty Club", tagline: "Lunch with the BASECAMP mentors", color: "#cdeb6e", entered: 88 },
+  { name: "Sponsor Giveaway: Hardware Wallets", kind: "Sponsor giveaway", capacity: 10, price: 0, maxResalePct: 100, minutes: 120, date: "Draw on Sat 28 Nov", venue: "Online", tagline: "Free entry, 10 winners", color: "#ffb999", entered: 534 },
 ];
 let catFilter = "All";
 function coverHTML(ev, extra = "") {
-  const c = ev.color || "#e84142";
-  const bg = ev.img ? `url(${ev.img})` : `radial-gradient(circle at 85% 15%, ${c}cc, transparent 55%), linear-gradient(135deg, ${c}, #111118 85%)`;
-  return `<div class="cover ${extra}" style="--bgc:${bg};--c:${c}"><span class="tag">${esc2(ev.kind)}</span>${extra ? "" : `<span class="st">${ev.capacity} spots</span>`}${ev.img ? "" : `<div class="ttl">${esc2(ev.name)}</div>`}</div>`;
+  const c = ev.color || "#6a4be0";
+  const bg = ev.img ? `url(${ev.img})` : c;
+  return `<div class="cover ${extra}" style="--bgc:${bg};--c:${c}"><span class="tag">${esc2(ev.kind)}</span>${extra || ev.img ? "" : `<div class="cnum" style="color:${inkOn(c)}"><b>${ev.capacity}</b><span>spots</span></div>`}</div>`;
 }
 function cardHTML(ev, i) {
   const odds = ev.entered ? Math.min(100, Math.round((ev.capacity / ev.entered) * 100)) : 100;
   const price = ev.price ? ev.price + " AVAX" + pkr(ev.price) : "Free";
-  return `<div class="flip" data-flip style="--c:${ev.color || "#e84142"}"><div class="flip-in">
+  return `<div class="flip" data-flip style="--c:${ev.color || "#6a4be0"}"><div class="flip-in">
     <div class="face front evcard">${coverHTML(ev)}
       <div class="evbody"><b>${esc2(ev.name)}</b><span class="m">${esc2(ev.date || "Date to be announced")} · ${esc2(ev.venue || "Venue TBA")}</span>
-      ${ev.tagline ? `<span class="m">${esc2(ev.tagline)}</span>` : ""}
-      <div class="ft"><span>${price}</span><span class="m">${odds}% odds</span><span class="hint">Tap to flip</span></div></div></div>
+      <div class="ft"><span class="fchip">${price}</span><span class="fchip">${odds}% odds</span></div></div></div>
     <div class="face back evcard"><div class="evbody">
       <b>${esc2(ev.name)}</b>
       <ul class="facts">
@@ -555,9 +556,8 @@ function cardHTML(ev, i) {
         <li><span>Entered so far</span><b>${ev.entered || 0}</b></li>
         <li><span>Your chance</span><b>${odds}%</b></li>
         <li><span>Price</span><b>${price}</b></li>
-        <li><span>Resale cap</span><b>${ev.maxResalePct || 110}%</b></li>
       </ul>
-      <p class="m">Speed doesn't matter. Everyone who enters gets the same chance, and if you don't win you get your money back.</p>
+      <p class="m">Same chance for everyone. Money back if you don't win.</p>
       <button class="go" data-ev="${i}">Enter the draw</button>
     </div></div>
   </div></div>`;
@@ -565,7 +565,7 @@ function cardHTML(ev, i) {
 
 function renderExplore() {
   const cats = ["All", ...new Set(EVENTS.map((e) => e.kind))];
-  $("#catChips").innerHTML = cats.map((c) => `<button class="chip" data-cat="${esc2(c)}" style="${c === catFilter ? "border-color:var(--red)" : ""}">${esc2(c)}</button>`).join("");
+  $("#catChips").innerHTML = `<span class="flabel">Type</span>` + cats.map((c) => `<button data-cat="${esc2(c)}" class="chip ${c === catFilter ? "on" : ""}">${esc2(c)}</button>`).join("");
   document.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { catFilter = b.dataset.cat; renderExplore(); }));
   $("#evGrid").innerHTML = EVENTS.map((e, i) => (catFilter === "All" || e.kind === catFilter ? cardHTML(e, i) : "")).join("");
   document.querySelectorAll("#evGrid [data-ev]").forEach((b) => (b.onclick = () => openEvent(EVENTS[+b.dataset.ev])));
@@ -802,7 +802,7 @@ renderAttend = function () {
   if (!myT?.used && !n) return;
   const box = document.createElement("div"); box.className = "collect";
   box.innerHTML = (myT?.used ? `<b>Attendance collectible unlocked.</b> Ticket #${myT.id} now stays in your wallet as proof you were at <b>${esc2(S.ev.name)}</b>. It can't be used again, but it's yours to keep.<br>` : "")
-    + (n ? `<span class="muted">Loyalty: you've attended <b>${n}</b> Ticket-a-Lot event${n > 1 ? "s" : ""}. Organizers can offer perks to returning fans.</span>` : "");
+    + (n ? `<span class="muted">Loyalty: you've attended <b>${n}</b> Ticket-Lot event${n > 1 ? "s" : ""}. Organizers can offer perks to returning fans.</span>` : "");
   $("#attendBody .card")?.appendChild(box);
 };
 const markCollectible = (fn) => () => { const id = +$("#gateId").value; const t = S.tickets.find((x) => x.id === id); const was = t?.used; fn(); if (t && !was && t.used) { if (t.owner === S.me) rememberAttendance(S.ev.name); $("#gateOut").insertAdjacentHTML("beforeend", "<br><small>Ticket is now an attendance collectible</small>"); } };
@@ -810,12 +810,12 @@ $("#gateBtn").onclick = markCollectible(gateCheck);
 
 // ================= SHARE-CARD STUDIO =================
 const SIZES = { post: [1080, 1080], story: [1080, 1920], wide: [1200, 628] };
-const ST = { size: "post", tpl: "bold", color: "#e84142", head: "", sub: "", qr: true, mode: "event", ticket: null, img: null };
+const ST = { size: "post", tpl: "bold", color: "#6a4be0", head: "", sub: "", qr: true, mode: "event", ticket: null, img: null };
 const eventUrl = () => location.origin + location.pathname + "#explore";
 function openStudio(mode) {
   if (!S.ev) return toast("Create or pick an event first", true);
   const myT = S.tickets.find((t) => t.owner === S.me);
-  Object.assign(ST, { mode, color: S.ev.color || "#e84142", ticket: mode === "going" ? myT : null });
+  Object.assign(ST, { mode, color: S.ev.color || "#6a4be0", ticket: mode === "going" ? myT : null });
   ST.head = mode === "going" ? "I'm going!" : S.ev.name;
   ST.sub = mode === "going" ? `Won a fair-draw ticket to ${S.ev.name}` : (S.ev.tagline || `${S.ev.capacity} spots · fair draw on Avalanche`);
   $("#stTitle").textContent = mode === "going" ? "Your 'I'm going' card" : "Event share card";
@@ -850,54 +850,54 @@ function drawCard() {
   const ev = S.ev, col = ST.color, s = Math.min(W, Hh) / 1080, pad = 70 * s;
   ctx.textBaseline = "top"; ctx.textAlign = "left";
   // background
-  if (ST.tpl === "minimal") { ctx.fillStyle = "#f7f5f2"; ctx.fillRect(0, 0, W, Hh); }
+  if (ST.tpl === "minimal") { ctx.fillStyle = "#f4eee2"; ctx.fillRect(0, 0, W, Hh); }
   else {
-    const g = ctx.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, col); g.addColorStop(1, "#0d0d14"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = col; ctx.fillRect(0, 0, W, Hh);
     if (ST.img) { ctx.globalAlpha = 0.35; const r = Math.max(W / ST.img.width, Hh / ST.img.height); ctx.drawImage(ST.img, (W - ST.img.width * r) / 2, (Hh - ST.img.height * r) / 2, ST.img.width * r, ST.img.height * r); ctx.globalAlpha = 1; const fade = ctx.createLinearGradient(0, Hh * 0.35, 0, Hh); fade.addColorStop(0, "rgba(13,13,20,0)"); fade.addColorStop(1, "rgba(13,13,20,.92)"); ctx.fillStyle = fade; ctx.fillRect(0, 0, W, Hh); }
   }
-  const ink = ST.tpl === "minimal" ? "#14141c" : "#ffffff", soft = ST.tpl === "minimal" ? "#5d5d6b" : "rgba(255,255,255,.78)";
+  const ink = ST.tpl === "minimal" ? "#1f1a33" : inkOn(col), soft = ST.tpl === "minimal" ? "#5b5470" : ink === "#ffffff" ? "rgba(255,255,255,.8)" : "rgba(31,26,51,.72)";
   // ticket stub frame
   if (ST.tpl === "ticket") {
     ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 4 * s; ctx.setLineDash([18 * s, 12 * s]);
     const fx = pad * 0.6, fy = pad * 0.6, fw = W - pad * 1.2, fh = Hh - pad * 1.2; ctx.fillRect(fx, fy, fw, fh); ctx.strokeRect(fx, fy, fw, fh); ctx.setLineDash([]);
-    ctx.fillStyle = "#0d0d14"; [fy + fh * 0.62].forEach((cy) => { ctx.beginPath(); ctx.arc(fx, cy, 30 * s, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(fx + fw, cy, 30 * s, 0, 7); ctx.fill(); });
+    ctx.fillStyle = "#f4eee2"; [fy + fh * 0.62].forEach((cy) => { ctx.beginPath(); ctx.arc(fx, cy, 30 * s, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(fx + fw, cy, 30 * s, 0, 7); ctx.fill(); });
   }
   if (ST.tpl === "minimal") { ctx.fillStyle = col; ctx.fillRect(0, 0, 22 * s, Hh); }
   // brand + kind
-  ctx.fillStyle = ink; ctx.font = `800 ${40 * s}px Inter, sans-serif`; ctx.fillText("Ticket-a-", pad, pad); const bw = ctx.measureText("Ticket-a-").width;
-  ctx.fillStyle = ST.tpl === "minimal" ? col : "#ffb4b4"; ctx.fillText("Lot", pad + bw, pad);
-  ctx.font = `600 ${26 * s}px Inter, sans-serif`; ctx.fillStyle = soft; ctx.fillText((ev.kind || "").toUpperCase(), pad, pad + 60 * s);
+  ctx.fillStyle = ink; ctx.font = `800 ${40 * s}px Nunito, sans-serif`; ctx.fillText("Ticket-", pad, pad); const bw = ctx.measureText("Ticket-").width;
+  ctx.fillStyle = ST.tpl === "minimal" ? "#6a4be0" : ink; ctx.fillText("Lot", pad + bw, pad);
+  ctx.font = `600 ${26 * s}px Nunito, sans-serif`; ctx.fillStyle = soft; ctx.fillText((ev.kind || "").toUpperCase(), pad, pad + 60 * s);
   // headline
   const isStory = ST.size === "story", headSize = (ST.size === "wide" ? 76 : isStory ? 120 : 104) * s;
   let y = ST.size === "wide" ? Hh * 0.30 : isStory ? Hh * 0.40 : Hh * 0.34;
-  ctx.fillStyle = ink; ctx.font = `800 ${headSize}px Inter, sans-serif`;
+  ctx.fillStyle = ink; ctx.font = `800 ${headSize}px Nunito, sans-serif`;
   const qrSpace = ST.qr && ST.size === "wide" ? 290 * s : 0;
   y = wrapText(ctx, ST.head || ev.name, pad, y, W - pad * 2 - qrSpace, headSize * 1.05, 3);
-  ctx.font = `500 ${(ST.size === "wide" ? 32 : 40) * s}px Inter, sans-serif`; ctx.fillStyle = soft;
+  ctx.font = `500 ${(ST.size === "wide" ? 32 : 40) * s}px Nunito, sans-serif`; ctx.fillStyle = soft;
   y = wrapText(ctx, ST.sub, pad, y + 14 * s, W - pad * 2 - qrSpace, 52 * s, 2);
   // facts row
   const facts = ST.mode === "going" && ST.ticket ? [`Ticket #${ST.ticket.id}`, ev.date || "", ev.venue || ""] : [ev.date || "Date TBA", ev.venue || "", ev.price ? `${ev.price} AVAX, refunded if you don't win` : "Free entry"];
-  ctx.font = `600 ${28 * s}px Inter, sans-serif`; ctx.fillStyle = ink; let fy2 = y + 26 * s;
+  ctx.font = `600 ${28 * s}px Nunito, sans-serif`; ctx.fillStyle = ink; let fy2 = y + 26 * s;
   facts.filter(Boolean).forEach((f) => { ctx.fillText("• " + f, pad, fy2); fy2 += 42 * s; });
   // footer
-  ctx.font = `600 ${26 * s}px Inter, sans-serif`; ctx.fillStyle = soft;
+  ctx.font = `600 ${26 * s}px Nunito, sans-serif`; ctx.fillStyle = soft;
   ctx.fillText(ST.mode === "going" ? "Picked by a fair, verifiable draw on Avalanche" : "Fair draw · no bots · no scalpers · on Avalanche", pad, Hh - pad - 30 * s);
   // QR
   if (ST.qr && window.QRCode) qrImage(eventUrl(), (im) => {
     const q = 220 * s, qx = W - pad - q, qy = ST.size === "wide" ? Hh * 0.30 : Hh - pad - q - 70 * s;
     ctx.fillStyle = "#fff"; ctx.fillRect(qx - 12 * s, qy - 12 * s, q + 24 * s, q + 24 * s); ctx.drawImage(im, qx, qy, q, q);
-    ctx.font = `600 ${22 * s}px Inter, sans-serif`; ctx.fillStyle = soft; ctx.textAlign = "center"; ctx.fillText("Scan to enter", qx + q / 2, qy + q + 22 * s); ctx.textAlign = "left";
+    ctx.font = `600 ${22 * s}px Nunito, sans-serif`; ctx.fillStyle = soft; ctx.textAlign = "center"; ctx.fillText("Scan to enter", qx + q / 2, qy + q + 22 * s); ctx.textAlign = "left";
   });
 }
 const caption = () => ST.mode === "going"
-  ? `I'm going to ${S.ev.name}! I got my ticket through a fair, verifiable draw on Ticket-a-Lot: no bots, no scalpers. ${eventUrl()}`
+  ? `I'm going to ${S.ev.name}! I got my ticket through a fair, verifiable draw on Ticket-Lot: no bots, no scalpers. ${eventUrl()}`
   : `${S.ev.name}${S.ev.date ? " · " + S.ev.date : ""}. ${S.ev.capacity} spots, picked by a fair draw (no first-come rush, bots filtered, refunds guaranteed). Enter here: ${eventUrl()}`;
 const cardBlob = () => new Promise((r) => $("#stCanvas").toBlob(r, "image/png"));
-async function downloadCard() { const b = await cardBlob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `ticket-a-lot-${ST.size}.png`; a.click(); }
+async function downloadCard() { const b = await cardBlob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `ticket-lot-${ST.size}.png`; a.click(); }
 $("#stDownload").onclick = downloadCard;
 $("#stNative").onclick = async () => {
   try {
-    const file = new File([await cardBlob()], "ticket-a-lot.png", { type: "image/png" });
+    const file = new File([await cardBlob()], "ticket-lot.png", { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: caption(), title: S.ev.name });
     else { await downloadCard(); toast("Image downloaded. Your browser can't share files directly.", true); }
   } catch {}

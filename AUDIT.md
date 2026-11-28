@@ -15,7 +15,7 @@ Date: 28 Nov 2026. Scope: smart contract (`contracts/TicketALot.sol` v2), Supaba
 
 Already in place: OpenZeppelin ERC-721, `nonReentrant` on every payout, checks-effects-interactions, one entry/ticket per wallet, transfers only through the capped market or gifts, withdrawn sales must be paid back before cancelling.
 
-**Tests:** `build/test-contract.js` runs 30 checks on a local chain (fair draw, refunds, entrance tickets, sold out, gifts, 90%/0% refund policies, cancel with pay-back, gate staff, abandoned draws, resale after cancel). **30 passed, 0 failed.**
+**Tests:** `build/test-contract.js` (latest GitHub version, which also adds signed gate codes against screenshot QRs and sales locked until the event starts) runs 41 checks on a local chain. **41 passed, 0 failed** (28 Nov 2026).
 
 ## 2. Database (Supabase)
 
@@ -53,5 +53,7 @@ Row-level security is on for every table: profiles (own row only), events (publi
 | **Gate worker** | Menu → Work the gate → Home, Gate → scanner locked → request access for the event → organizer approves in Console → scanner unlocks → first scan WELCOME, second scan DENIED, ticket #9999 DENIED (fake) | Pass |
 
 Found and fixed during these tests: a gate worker couldn't request access to an event that hadn't been published yet.
+
+Note: the frontend was then replaced with the latest version from GitHub (commit bcfa04d), as requested. The persona flows above were run on the previous frontend and should be re-run on the new one.
 
 Not tested: the same flows with two real Supabase accounts on two devices, and on-chain actions with contract v2 (waiting for test AVAX to deploy it).

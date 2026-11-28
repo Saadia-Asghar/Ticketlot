@@ -12,7 +12,10 @@ async function chainSigner() {
 }
 const readProvider = new ethers.JsonRpcProvider(FUJI.rpcUrls[0]);
 async function contractFor(runner) { const a = await art(); return new ethers.Contract(CONTRACT_ADDRESS, a.abi, runner || readProvider); }
-async function isV2() { try { await (await contractFor()).config(0); return true; } catch { return false; } }
+// v3 = the safe contract: draw deadline refunds, sales locked until the event starts, signed gate codes
+async function isV3() { try { await (await contractFor()).payoutTime(0); return true; } catch { return false; } }
+const GATE_CODE_TTL = 120; // seconds a holder's gate code (QR) stays valid
+const parseGateCode = (txt) => { const m = String(txt || "").trim().match(/^TAL:(\d+):(\d+):(0x[0-9a-fA-F]{130})$/); return m ? { tokenId: m[1], deadline: m[2], sig: m[3] } : null; };
 async function sendTx(label, fn) {
   try {
     const tx = await fn(); toast(`${label}: confirm in your wallet, then wait a few seconds…`);
@@ -41,7 +44,7 @@ async function attachOrgsFromDb() {
   const byUser = Object.fromEntries((orgs || []).map((o) => [o.user_id, o]));
   for (const row of evs || []) {
     const card = EVENTS.find((x) => x.dbId === row.id); if (!card) continue;
-    const o = byUser[row.created_by]; if (o) card.org = { name: o.name, bio: o.bio, logo: o.logo_url || initialsLogo(o.name, "#e84142") };
+    const o = byUser[row.created_by]; if (o) card.org = { name: o.name, bio: o.bio, logo: o.logo_url || initialsLogo(o.name, "#6a4be0") };
     if (row.chain_event_id && row.contract?.toLowerCase() === CONTRACT_ADDRESS.toLowerCase()) card.chainId = Number(row.chain_event_id);
     card.saleMode = row.sale_mode; card.refund = { 10000: "full", 9000: "partial", 0: "none" }[row.refund_bps] || "full";
     card.resultsOut = row.status === "drawn";
@@ -61,13 +64,15 @@ function renderLiveCreate() {
   const b = document.getElementById("liveLaunch"); if (b) b.onclick = launchOnChain;
 }
 async function launchOnChain() {
-  if (!(await isV2())) return toast("The live contract is the old version. Deploy the new one on the Go live page first.", true);
+  if (!(await isV3())) return toast("The live contract is an older version. Deploy the new one on the Go live page first.", true);
   const signer = await chainSigner().catch((e) => toast(e.message, true)); if (!signer) return;
   const c = await contractFor(signer), ev = S.ev;
   const seed = ethers.hexlify(ethers.randomBytes(32));
   const mode = saleMode() === "draw" ? 0 : 1, refundBps = { full: 10000, partial: 9000, none: 0 }[ev.refund || "full"];
   const deadline = Math.floor(Date.now() / 1000) + Math.max(60, ev.minutes || 60) * 60;
-  const r = await sendTx("Create event", () => c.createEventV2(ev.name.slice(0, 60), ev.capacity, ethers.parseEther(String(ev.price || 0)), Math.round((ev.maxResalePct || 110) * 100), deadline, ethers.keccak256(seed), mode, refundBps, true));
+  // sales stay locked until the event starts; without a readable date, it starts an hour after entries close
+  const parsed = Date.parse(`${ev.date || ""} ${new Date().getFullYear()}`), startTime = Math.max(deadline + 3600, Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0);
+  const r = await sendTx("Create event", () => c.createEventV3(ev.name.slice(0, 60), ev.capacity, ethers.parseEther(String(ev.price || 0)), Math.round((ev.maxResalePct || 110) * 100), deadline, ethers.keccak256(seed), mode, refundBps, true, startTime));
   if (!r) return;
   const created = r.logs.map((l) => { try { return c.interface.parseLog(l); } catch { return null; } }).find((p) => p?.name === "EventCreated");
   const id = Number(created.args.eventId);
@@ -87,6 +92,8 @@ async function renderLiveAttend() {
   card.prepend(box);
   try {
     const c = await contractFor(), id = S.ev.chainId, e = await c.events(id), cfg = await c.config(id);
+    const [payAt, expired] = await Promise.all([c.payoutTime(id).catch(() => 0n), c.drawExpired(id).catch(() => false)]);
+    const salesOpen = Date.now() / 1000 >= Number(payAt), payDate = new Date(Number(payAt) * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     const me = window.ethereum ? (await window.ethereum.request({ method: "eth_accounts" }))[0] : null;
     const isOrg = me && me.toLowerCase() === e.organizer.toLowerCase();
     let mine = [], reg = false, won = false, refunded = false;
@@ -96,19 +103,20 @@ async function renderLiveAttend() {
       for (const l of logs) { const t = l.args.tokenId; try { if ((await c.ownerOf(t)).toLowerCase() === me.toLowerCase()) mine.push({ id: t, used: (await c.tickets(t)).used }); } catch {} }
     }
     const price = ethers.formatEther(e.price), drawn = Number(e.phase) === 1, direct = Number(cfg.mode) === 1;
-    const status = cfg.cancelled ? "Cancelled: everyone can claim a full refund" : direct ? `${e.issued}/${e.capacity} tickets sold` : drawn ? `Draw done: ${e.issued} winners` : "Entries open";
+    const status = cfg.cancelled ? "Cancelled: everyone can claim a full refund" : expired ? "No draw in time: everyone can claim a full refund" : direct ? `${e.issued}/${e.capacity} tickets sold` : drawn ? `Draw done: ${e.issued} winners` : "Entries open";
     let html = `<b><span class="live-dot"></span>Live on Avalanche · event #${id}</b><div class="muted">${status} · ${price} AVAX · refund on return ${Number(cfg.refundBps) / 100}%</div><div class="row">`;
     if (!me) html += `<button id="lvConnect">Connect wallet to use it live</button>`;
     else {
       if (!cfg.cancelled && !reg && !direct && !drawn) html += `<button id="lvEnter">Enter the draw on-chain (${price} AVAX)</button>`;
       if (!cfg.cancelled && !reg && direct && e.issued < e.capacity) html += `<button id="lvBuy">Buy ticket on-chain (${price} AVAX)</button>`;
-      if (reg && !refunded && (cfg.cancelled || (drawn && !won))) html += `<button id="lvRefund">Claim my refund</button>`;
-      if (isOrg && !direct && !drawn && !cfg.cancelled) html += `<button class="ghost" id="lvDraw">Run the draw on-chain</button>`;
-      if (isOrg && !cfg.cancelled) html += `<button class="ghost" id="lvCancel">Cancel and refund everyone</button><button class="ghost" id="lvWithdraw">Withdraw sales</button>`;
+      if (reg && !refunded && (cfg.cancelled || expired || (drawn && !won))) html += `<button id="lvRefund">Claim my refund</button>`;
+      if (isOrg && !direct && !drawn && !cfg.cancelled && !expired) html += `<button class="ghost" id="lvDraw">Run the draw on-chain</button>`;
+      if (isOrg && !cfg.cancelled) html += `<button class="ghost" id="lvCancel">Cancel and refund everyone</button>${salesOpen ? `<button class="ghost" id="lvWithdraw">Withdraw sales</button>` : `<button class="ghost" disabled title="Sales are held until the event starts">Sales unlock ${payDate}</button>`}`;
     }
     html += `</div>`;
-    if (mine.length) html += `<div class="lvtickets">${mine.map((t) => `<div><b>Ticket #${t.id}</b> ${t.used ? "(used: attendance collectible)" : ""} ${t.used || cfg.cancelled ? "" : `<button class="ghost" data-lvret="${t.id}">Return for refund</button><button class="ghost" data-lvgift="${t.id}">Gift to a friend</button>`}</div>`).join("")}</div>`;
-    if (isOrg) html += `<div class="row"><input type="number" id="lvTid" placeholder="Ticket # to check in" style="max-width:180px"><button class="ghost" id="lvCheck">Check in on-chain</button></div>`;
+    if (mine.length) html += `<div class="lvtickets">${mine.map((t) => `<div><b>Ticket #${t.id}</b> ${t.used ? "(used: attendance collectible)" : ""} ${t.used || cfg.cancelled ? "" : `<button data-lvcode="${t.id}">Show gate code</button><button class="ghost" data-lvret="${t.id}">Return for refund</button><button class="ghost" data-lvgift="${t.id}">Gift to a friend</button>`}</div>`).join("")}</div>`;
+    if (isOrg) html += `<div class="row"><input type="text" id="lvTid" placeholder="Scan or paste the gate code (TAL:…)" style="max-width:340px"><button class="ghost" id="lvCheck">Check in on-chain</button></div>`;
+    html += `<div id="lvCodeBox"></div>`;
     box.innerHTML = html;
     const w = async () => contractFor(await chainSigner()), again = () => renderAttend();
     const on = (sel, fn) => { const el = document.getElementById(sel); if (el) el.onclick = fn; };
@@ -119,7 +127,22 @@ async function renderLiveAttend() {
     on("lvDraw", async () => { const seed = localStorage.getItem(seedKey(id)); if (!seed) return toast("The draw secret isn't in this browser. Use the browser you launched the event from.", true); const c2 = await w(); if (await sendTx("Draw", () => c2.draw(id, seed))) again(); });
     on("lvCancel", async () => { if (!confirm("Cancel this event? Everyone who paid can claim a full refund. If you withdrew sales, you pay that back now.")) return; const c2 = await w(); if (await sendTx("Cancel event", () => c2.cancelEvent(id, { value: cfg.withdrawn }))) again(); });
     on("lvWithdraw", async () => { const c2 = await w(); if (await sendTx("Withdraw sales", () => c2.withdrawProceeds(id))) again(); });
-    on("lvCheck", async () => { const t = document.getElementById("lvTid").value; const c2 = await w(); if (await sendTx(`Check in #${t}`, () => c2.checkIn(t))) again(); });
+    on("lvCheck", async () => {
+      const code = parseGateCode(document.getElementById("lvTid").value);
+      if (!code) return toast("That isn't a gate code. Ask the guest to tap Show gate code and scan the QR.", true);
+      const c2 = await w(); if (await sendTx(`Check in #${code.tokenId}`, () => c2.checkIn(code.tokenId, code.deadline, code.sig))) again();
+    });
+    // the holder's wallet signs a 2-minute gate code; a screenshot expires and works only once
+    box.querySelectorAll("[data-lvcode]").forEach((b) => (b.onclick = async () => {
+      try {
+        const signer = await chainSigner(), tokenId = b.dataset.lvcode, deadline = Math.floor(Date.now() / 1000) + GATE_CODE_TTL;
+        const digest = await (await contractFor()).checkInDigest(tokenId, deadline);
+        const sig = await signer.signMessage(ethers.getBytes(digest)), code = `TAL:${tokenId}:${deadline}:${sig}`;
+        const out = document.getElementById("lvCodeBox");
+        out.innerHTML = `<div class="gatecode"><div class="qr" id="lvQR"></div><div><b>Gate code for ticket #${tokenId}</b><p class="muted">Show this at the gate. It expires in 2 minutes and works once, so a screenshot is useless.</p><input type="text" readonly value="${code}" class="mono"></div></div>`;
+        new QRCode(document.getElementById("lvQR"), { text: code, width: 168, height: 168 });
+      } catch (err) { toast(err.shortMessage || err.message, true); }
+    }));
     box.querySelectorAll("[data-lvret]").forEach((b) => (b.onclick = async () => { if (!confirm(`Return ticket #${b.dataset.lvret}? You get ${Number(cfg.refundBps) / 100}% back and it goes to the waitlist.`)) return; const c2 = await w(); if (await sendTx("Return ticket", () => c2.returnTicket(b.dataset.lvret))) again(); }));
     box.querySelectorAll("[data-lvgift]").forEach((b) => (b.onclick = async () => { const to = prompt("Friend's wallet address (0x…)"); if (!to || !/^0x[0-9a-fA-F]{40}$/.test(to.trim())) return toast("Enter a valid 0x wallet address", true); const c2 = await w(); if (await sendTx("Gift ticket", () => c2.giftTicket(b.dataset.lvgift, to.trim()))) again(); }));
   } catch (err) { box.innerHTML = `<b>Live on Avalanche · event #${S.ev.chainId}</b><div class="muted">Couldn't read the blockchain right now (${esc2(err.shortMessage || err.message)}).</div>`; }
@@ -163,10 +186,10 @@ const SAMPLE_META = {
   "Sponsor Giveaway: Hardware Wallets": { tags: ["Giveaways"], city: "Online" },
 };
 [
-  { name: "BASECAMP Hackathon Finals: Demo Day Seats", kind: "Event tickets", capacity: 120, price: 0, maxResalePct: 100, minutes: 120, date: "Sat 28 Nov, 10:00 AM", venue: "GIKI Main Hall", tagline: "Watch the finalists pitch live", color: "#e84142", entered: 410, tags: ["Hackathons", "Tech talks"], city: "GIKI / Topi", featured: true, org: { name: "GDGoC GIKI", bio: "Google Developer Group on Campus at GIK Institute.", logo: initialsLogo("GDGoC GIKI", "#e84142") } },
-  { name: "Lahore Web3 Hack Night", kind: "Workshop seats", capacity: 60, price: 0.05, maxResalePct: 100, minutes: 240, date: "Sat 6 Dec, 6:00 PM", venue: "NIC Lahore", tagline: "One night, one team, one smart contract", color: "#2563eb", entered: 190, tags: ["Hackathons", "Workshops"], city: "Lahore", org: { name: "Avalanche Team1", bio: "Avalanche's builder community in Pakistan.", logo: initialsLogo("Avalanche Team1", "#0d9488") } },
-  { name: "Islamabad Esports Cup", kind: "Event tickets", capacity: 200, price: 0.2, maxResalePct: 110, minutes: 600, date: "Sun 14 Dec, 2:00 PM", venue: "F-9 Park Arena", tagline: "Valorant and Tekken finals", color: "#7c3aed", entered: 520, tags: ["Gaming"], city: "Islamabad", org: { name: "Capital Gamers", bio: "Islamabad's student esports league.", logo: initialsLogo("Capital Gamers", "#7c3aed") } },
-  { name: "Karachi Founders Mixer", kind: "VIP experience", capacity: 40, price: 0.1, maxResalePct: 100, minutes: 480, date: "Thu 11 Dec, 7:00 PM", venue: "The Hive, Karachi", tagline: "Meet founders and investors", color: "#d97706", entered: 160, tags: ["Networking"], city: "Karachi", org: { name: "Startup Karachi", bio: "Founder community events.", logo: initialsLogo("Startup Karachi", "#d97706") } },
+  { name: "BASECAMP Hackathon Finals: Demo Day Seats", kind: "Event tickets", capacity: 120, price: 0, maxResalePct: 100, minutes: 120, date: "Sat 28 Nov, 10:00 AM", venue: "GIKI Main Hall", tagline: "Watch the finalists pitch live", color: "#6a4be0", entered: 410, tags: ["Hackathons", "Tech talks"], city: "GIKI / Topi", featured: true, org: { name: "GDGoC GIKI", bio: "Google Developer Group on Campus at GIK Institute.", logo: initialsLogo("GDGoC GIKI", "#6a4be0") } },
+  { name: "Lahore Web3 Hack Night", kind: "Workshop seats", capacity: 60, price: 0.05, maxResalePct: 100, minutes: 240, date: "Sat 6 Dec, 6:00 PM", venue: "NIC Lahore", tagline: "One night, one team, one smart contract", color: "#a7d8f2", entered: 190, tags: ["Hackathons", "Workshops"], city: "Lahore", org: { name: "Avalanche Team1", bio: "Avalanche's builder community in Pakistan.", logo: initialsLogo("Avalanche Team1", "#0d9488") } },
+  { name: "Islamabad Esports Cup", kind: "Event tickets", capacity: 200, price: 0.2, maxResalePct: 110, minutes: 600, date: "Sun 14 Dec, 2:00 PM", venue: "F-9 Park Arena", tagline: "Valorant and Tekken finals", color: "#f5a9d6", entered: 520, tags: ["Gaming"], city: "Islamabad", org: { name: "Capital Gamers", bio: "Islamabad's student esports league.", logo: initialsLogo("Capital Gamers", "#7c3aed") } },
+  { name: "Karachi Founders Mixer", kind: "VIP experience", capacity: 40, price: 0.1, maxResalePct: 100, minutes: 480, date: "Thu 11 Dec, 7:00 PM", venue: "The Hive, Karachi", tagline: "Meet founders and investors", color: "#cdeb6e", entered: 160, tags: ["Networking"], city: "Karachi", org: { name: "Startup Karachi", bio: "Founder community events.", logo: initialsLogo("Startup Karachi", "#d97706") } },
 ].forEach((e) => { if (!EVENTS.some((x) => x.name === e.name)) EVENTS.push(e); });
 EVENTS.forEach((e) => { const m = SAMPLE_META[e.name] || {}; e.tags = e.tags || m.tags || []; e.city = e.city || m.city || "Online"; if (e.featured === undefined && m.featured) e.featured = true; });
 
@@ -177,18 +200,18 @@ const score = (e) => (e.tags || []).filter((t) => myInterests().includes(t)).len
 const _rx3 = renderExplore;
 renderExplore = function () {
   _rx3();
-  document.querySelectorAll(".featured,.taste").forEach((x) => x.remove());
+  document.querySelectorAll(".featured,.taste").forEach((x) => { if (x.matches("details.taste")) window._tasteOpen = x.open; x.remove(); });
   const grid = document.getElementById("evGrid"); if (!grid) return;
   grid.querySelectorAll(".flip").forEach((f) => { const ev = EVENTS[+f.querySelector("[data-ev]")?.dataset.ev]; f.hidden = !!ev && cityFilter !== "Anywhere" && ev.city !== cityFilter && ev.city !== "Online"; });
   const feat = EVENTS.filter((e) => e.featured);
   const mine = myInterests().length ? EVENTS.filter((e) => score(e) >= 2).sort((a, b) => score(b) - score(a)).slice(0, 4) : [];
-  const mini = (e) => `<button class="fcard" data-fev="${EVENTS.indexOf(e)}" style="--c:${e.color}"><div class="fcover" style="background:${e.img ? `url(${e.img}) center/cover` : `linear-gradient(135deg,${e.color},#111118)`}"><span class="tag">${esc2(e.kind)}</span>${e.resultsOut ? '<span class="st">Results out</span>' : e.chainId ? '<span class="st"><span class="live-dot"></span>Live</span>' : ""}</div><div class="fbody"><b>${esc2(e.name)}</b><span>${esc2(e.city)} · ${esc2(e.date || "")}</span></div></button>`;
+  const mini = (e) => `<button class="fcard" data-fev="${EVENTS.indexOf(e)}" style="--c:${e.color}"><div class="fcover" style="background:${e.img ? `url(${e.img}) center/cover` : e.color}"><span class="tag">${esc2(e.kind)}</span>${e.resultsOut ? '<span class="st">Results out</span>' : e.chainId ? '<span class="st"><span class="live-dot"></span>Live</span>' : ""}</div><div class="fbody"><b>${esc2(e.name)}</b><span>${esc2(e.city)} · ${esc2(e.date || "")}</span></div></button>`;
   grid.insertAdjacentHTML("beforebegin", `
-    <div class="taste"><div class="row" style="margin:0;align-items:center"><span class="muted">Your interests:</span>${INTERESTS.map((t) => `<button class="chip ${myInterests().includes(t) ? "on" : ""}" data-int="${t}">${t}</button>`).join("")}</div>
-      <div class="row" style="margin-top:6px"><span class="muted">City:</span><select id="cityPick">${CITIES.map((c) => `<option ${c === cityFilter ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
-    ${feat.length ? `<div class="featured"><h3>Featured</h3><div class="frow">${feat.map(mini).join("")}</div></div>` : ""}
-    ${mine.length ? `<div class="featured"><h3>Picked for you</h3><div class="frow">${mine.map(mini).join("")}</div></div>` : myInterests().length ? "" : `<p class="muted taste">Pick a few interests above and Tiki will suggest events for you.</p>`}
-    <h3 class="featured" style="margin:14px 0 0">All upcoming draws${cityFilter !== "Anywhere" ? " in " + esc2(cityFilter) + " and online" : ""}</h3>`);
+    <details class="taste" ${window._tasteOpen ? "open" : ""}><summary>More filters: organizer, interests, city</summary><div class="row"><span class="flabel">Interests</span>${INTERESTS.map((t) => `<button class="chip ${myInterests().includes(t) ? "on" : ""}" data-int="${t}">${t}</button>`).join("")}</div>
+      <div class="row"><span class="flabel">City</span><select id="cityPick">${CITIES.map((c) => `<option ${c === cityFilter ? "selected" : ""}>${c}</option>`).join("")}</select></div></details>
+    ${mine.length ? `<div class="featured"><h3>Picked for you</h3><div class="frow">${mine.map(mini).join("")}</div></div>` : myInterests().length ? "" : ""}
+    <h3 class="featured evhead">All draws${cityFilter !== "Anywhere" ? " in " + esc2(cityFilter) + " and online" : ""}</h3>`);
+  { const os = document.querySelector(".orgstrip"), dt = document.querySelector("details.taste"); if (os && dt) { dt.querySelector("summary").after(os); if (orgFilter) dt.open = true; } }
   document.querySelectorAll("[data-int]").forEach((b) => (b.onclick = () => { const s = new Set(myInterests()); s.has(b.dataset.int) ? s.delete(b.dataset.int) : s.add(b.dataset.int); setTaste([...s]); renderExplore(); }));
   document.getElementById("cityPick").onchange = (e) => { cityFilter = e.target.value; setTaste(null, cityFilter); renderExplore(); };
   document.querySelectorAll("[data-fev]").forEach((b) => (b.onclick = () => openEvent(EVENTS[+b.dataset.fev])));
@@ -231,17 +254,16 @@ async function renderJoinGate() {
   const approved = reqs.filter((r) => r.status === "approved");
   box.innerHTML = `<h2>${canScan() ? "Your gate teams" : "Join an event's gate team"}</h2>
     <p class="lead">${canScan() ? "You can check tickets in below." : "Pick the event you're helping at. Its organizer approves you, then the scanner unlocks."}</p>
-    <div class="row"><select id="jgEvent">${gateEventList().map((e) => `<option value="${evKey(e)}">${esc2(e.name)}</option>`).join("")}</select><button id="jgAsk">Request access</button></div>
+    <div class="row"><select id="jgEvent">${EVENTS.map((e) => `<option value="${evKey(e)}">${esc2(e.name)}</option>`).join("")}</select><button id="jgAsk">Request access</button></div>
     ${reqs.length ? `<div class="reqlist">${reqs.map((r) => `<div class="req"><b>${esc2(nameOf(r.key))}</b><span class="pill ${r.status}">${STATUS_LABEL[r.status]}</span></div>`).join("")}</div>` : ""}
     ${!A.user ? `<p class="muted small">Sign in first (Menu, then account) so the organizer knows who you are.</p>` : ""}`;
   document.getElementById("jgAsk").onclick = requestAccess;
   if (approved.length && !canScan()) { A.role = "volunteer"; if (!A.user?.id && A.profile) { A.profile.role = "volunteer"; saveDemo(); } paintUser(); renderJoinGate(); }
   else if (!approved.length && A.role === "volunteer" && reqs.some((r) => r.status === "removed")) { A.role = null; if (!A.user?.id && A.profile) { A.profile.role = null; saveDemo(); } paintUser(); renderJoinGate(); toast("You were removed from this event's gate team", true); }
 }
-const gateEventList = () => (S.ev && !EVENTS.some((e) => e.name === S.ev.name) ? [S.ev, ...EVENTS] : EVENTS);
 async function requestAccess() {
   if (!A.user) { toast("Sign in first so the organizer can see who you are", true); return showTab("login"); }
-  const key = document.getElementById("jgEvent").value, ev = gateEventList().find((e) => evKey(e) === key);
+  const key = document.getElementById("jgEvent").value, ev = EVENTS.find((e) => evKey(e) === key);
   const name = A.profile?.name || getMe().name || "Volunteer", email = A.profile?.email || getMe().email || "";
   if (sb && A.user.id && ev?.dbId) {
     const { error } = await sb.from("team_requests").insert({ event_id: ev.dbId, user_id: A.user.id, name, email });

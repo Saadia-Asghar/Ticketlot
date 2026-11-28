@@ -3,6 +3,8 @@ pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 /// @title TicketALot — fair, verifiable allocation of scarce tickets/seats/drops on Avalanche
 /// @notice Commit–reveal random draw, escrowed deposits, capped resale, single-use check-in.
@@ -39,9 +41,14 @@ contract TicketALot is ERC721, ReentrancyGuard {
     mapping(uint256 => Config) public config;
     /// Gate team on-chain: staff approved by the organizer can check tickets in.
     mapping(uint256 => mapping(address => bool)) public gateStaff;
-    /// If the organizer never runs the draw, entrants can take their deposit back this long after entries close.
-    uint256 public constant DRAW_GRACE = 3 days;
     event GateStaffSet(uint256 indexed eventId, address indexed staff, bool allowed);
+
+    /// v3 safety rules
+    uint256 public constant DRAW_GRACE = 3 days;     // no draw this long after entries close -> everyone can take their deposit back
+    uint256 public constant PAYOUT_DELAY = 7 days;   // events without a start time: sales unlock this long after entries close
+    uint256 public constant MAX_CODE_TTL = 10 minutes; // a gate code (QR) lives at most this long
+    mapping(uint256 => uint64) public startsAt;      // v3: when the event starts; sales stay locked until then
+    event StartTimeSet(uint256 indexed eventId, uint64 startsAt);
     event Configured(uint256 indexed eventId, uint8 mode, uint16 refundBps, bool giftsAllowed);
     event Gifted(uint256 indexed tokenId, address from, address to);
     event Cancelled(uint256 indexed eventId);
@@ -68,7 +75,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
     event Resold(uint256 indexed tokenId, address from, address to, uint256 price);
     event CheckedIn(uint256 indexed eventId, uint256 indexed tokenId);
 
-    constructor() ERC721("Ticket-a-Lot Ticket", "TAL") {}
+    constructor() ERC721("Ticket-Lot Ticket", "TAL") {}
 
     modifier onlyOrganizer(uint256 id) { require(msg.sender == events[id].organizer, "not organizer"); _; }
 
@@ -86,6 +93,20 @@ contract TicketALot is ERC721, ReentrancyGuard {
     /// @notice v2: create an event with a sale mode, refund policy and gift setting.
     function createEventV2(string calldata name, uint32 capacity, uint96 price, uint16 maxResaleBps, uint64 regDeadline,
                            bytes32 seedCommit, uint8 mode, uint16 refundBps, bool giftsAllowed) external returns (uint256 id) {
+        id = _createConfigured(name, capacity, price, maxResaleBps, regDeadline, seedCommit, mode, refundBps, giftsAllowed);
+    }
+
+    /// @notice v3: as v2, plus the event's start time. Ticket sales can't be withdrawn before it.
+    function createEventV3(string calldata name, uint32 capacity, uint96 price, uint16 maxResaleBps, uint64 regDeadline,
+                           bytes32 seedCommit, uint8 mode, uint16 refundBps, bool giftsAllowed, uint64 startTime) external returns (uint256 id) {
+        require(startTime >= regDeadline, "bad start");
+        id = _createConfigured(name, capacity, price, maxResaleBps, regDeadline, seedCommit, mode, refundBps, giftsAllowed);
+        startsAt[id] = startTime;
+        emit StartTimeSet(id, startTime);
+    }
+
+    function _createConfigured(string calldata name, uint32 capacity, uint96 price, uint16 maxResaleBps, uint64 regDeadline,
+                               bytes32 seedCommit, uint8 mode, uint16 refundBps, bool giftsAllowed) internal returns (uint256 id) {
         require(mode <= 1 && refundBps <= 10000, "bad settings");
         id = createEvent(name, capacity, price, maxResaleBps, regDeadline, seedCommit);
         config[id] = Config(true, mode, refundBps, giftsAllowed, false, 0);
@@ -114,7 +135,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
         Event storage e = events[id];
         require(e.phase == Phase.Registration, "already drawn");
         require(config[id].mode == 0 && !config[id].cancelled, "not a draw event");
-        require(block.timestamp <= uint256(e.regDeadline) + DRAW_GRACE, "draw window passed: entrants can claim refunds");
+        require(!drawExpired(id), "draw window passed: entrants can claim refunds");
         require(keccak256(abi.encodePacked(seed)) == e.seedCommit, "seed mismatch");
         e.seed = seed;
         e.randomness = keccak256(abi.encodePacked(seed, block.prevrandao));
@@ -139,12 +160,18 @@ contract TicketALot is ERC721, ReentrancyGuard {
         emit GateStaffSet(id, staff, allowed);
     }
 
-    function checkIn(uint256 tokenId) external {
+    /// @notice Gate check-in by the organizer or approved gate staff. The holder's wallet signs a short-lived
+    ///         code (the QR), so a screenshot expires within minutes and works only once.
+    function checkIn(uint256 tokenId, uint256 deadline, bytes calldata holderSig) external {
         uint256 eid = tickets[tokenId].eventId;
         require(msg.sender == events[eid].organizer || gateStaff[eid][msg.sender], "not gate staff");
         require(!tickets[tokenId].used, "already used");
         require(!config[tickets[tokenId].eventId].cancelled, "event cancelled");
-        _requireOwned(tokenId);
+        require(block.timestamp <= deadline, "gate code expired");
+        require(deadline <= block.timestamp + MAX_CODE_TTL, "gate code lives too long");
+        address holder = _requireOwned(tokenId);
+        bytes32 digest = MessageHashUtils.toEthSignedMessageHash(checkInDigest(tokenId, deadline));
+        require(ECDSA.recover(digest, holderSig) == holder, "not signed by the ticket holder");
         tickets[tokenId].used = true;
         tickets[tokenId].listPrice = 0;
         emit CheckedIn(tickets[tokenId].eventId, tokenId);
@@ -152,6 +179,7 @@ contract TicketALot is ERC721, ReentrancyGuard {
 
     function withdrawProceeds(uint256 id) external onlyOrganizer(id) nonReentrant {
         require(!config[id].cancelled, "event cancelled");
+        require(block.timestamp >= payoutTime(id), "sales locked until the event starts");
         uint256 amt = events[id].proceeds; events[id].proceeds = 0;
         config[id].withdrawn += amt;
         _pay(msg.sender, amt);
@@ -200,8 +228,8 @@ contract TicketALot is ERC721, ReentrancyGuard {
         if (config[id].cancelled) {
             // cancelled: everyone who paid gets the full amount back, winners included
             if (won[id][msg.sender]) e.proceeds -= e.price;
-        } else if (e.phase == Phase.Registration && config[id].mode == 0 && block.timestamp > uint256(e.regDeadline) + DRAW_GRACE) {
-            // organizer never ran the draw: deposits must not be stuck forever
+        } else if (drawExpired(id)) {
+            // organizer never ran the draw in time: deposits must not be stuck forever
         } else {
             require(e.phase == Phase.Drawn && !won[id][msg.sender], "no refund");
         }
@@ -255,6 +283,20 @@ contract TicketALot is ERC721, ReentrancyGuard {
     }
 
     // ---------- Views ----------
+    /// @notice True when a fair-draw event passed its draw window without a draw.
+    function drawExpired(uint256 id) public view returns (bool) {
+        Event storage e = events[id];
+        return config[id].mode == 0 && e.phase == Phase.Registration && e.organizer != address(0)
+            && block.timestamp > uint256(e.regDeadline) + DRAW_GRACE;
+    }
+    /// @notice When the organizer may withdraw ticket sales.
+    function payoutTime(uint256 id) public view returns (uint256) {
+        return startsAt[id] != 0 ? startsAt[id] : uint256(events[id].regDeadline) + PAYOUT_DELAY;
+    }
+    /// @notice What the ticket holder's wallet signs for a gate code (personal_sign of these bytes).
+    function checkInDigest(uint256 tokenId, uint256 deadline) public view returns (bytes32) {
+        return keccak256(abi.encode("TicketALot check-in", block.chainid, address(this), tokenId, deadline));
+    }
     function getEntrants(uint256 id) external view returns (address[] memory) { return entrants[id]; }
     function getOrder(uint256 id) external view returns (address[] memory) { return order[id]; }
 
