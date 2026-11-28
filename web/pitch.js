@@ -158,7 +158,7 @@ const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF()
   (home || document.querySelector("#t-home"))?.insertAdjacentHTML(home ? "afterend" : "beforeend", pitch);
   document.querySelectorAll("[data-pgo]").forEach((b) => (b.onclick = () => showTab(b.dataset.pgo)));
 })();
-document.title = "Ticket-a-Lot · NFT tickets on Avalanche";
+document.title = "Ticket-Lot · NFT tickets on Avalanche";
 
 // ---------- One-click wallet: switch to Fuji, and reconnect silently on return ----------
 function noAuto() { try { return localStorage.getItem("tal_wallet_off") === "1"; } catch { return false; } }
