@@ -93,7 +93,7 @@ function walletFirstLogin() {
     if (!window.ethereum) { st.textContent = "No wallet found in this browser. Install Core Wallet, or use email below."; return; }
     try {
       const [addr] = await window.ethereum.request({ method: "eth_requestAccounts" });
-      await toFuji();
+      setNoAuto(false); await toFuji();
       const me = getMe(); me.wallet = addr.toLowerCase(); saveMe(me);
       if (!A.user) { A.user = A.profile = { name: me.name || addr.slice(0, 6) + "…" + addr.slice(-4), email: me.email || "", wallet: me.wallet, role: A.role || null }; if (typeof saveDemo === "function") saveDemo(); }
       else if (A.profile) A.profile.wallet = me.wallet;
@@ -161,6 +161,41 @@ const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF()
 document.title = "Ticket-a-Lot · NFT tickets on Avalanche";
 
 // ---------- One-click wallet: switch to Fuji, and reconnect silently on return ----------
+function noAuto() { try { return localStorage.getItem("tal_wallet_off") === "1"; } catch { return false; } }
+function setNoAuto(v) { try { v ? localStorage.setItem("tal_wallet_off", "1") : localStorage.removeItem("tal_wallet_off"); } catch {} }
+// Pick a different Core account: Core shows its account picker again.
+async function switchWallet() {
+  if (!window.ethereum) return toast("No wallet found in this browser", true);
+  try {
+    setNoAuto(false);
+    await window.ethereum.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+    const [addr] = await window.ethereum.request({ method: "eth_accounts" });
+    if (addr) { useWallet(addr); toast("Wallet switched to " + addr.slice(0, 6) + "…" + addr.slice(-4)); }
+    if (curTab === "chain") $("#connect").onclick();
+  } catch (e) { toast(e.code === 4001 ? "You cancelled it in your wallet." : (e.message || "Couldn't switch wallet"), true); }
+}
+// Forget the wallet on this site.
+async function disconnectWallet() {
+  setNoAuto(true);
+  try { await window.ethereum?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }); } catch {}
+  const me = getMe(); delete me.wallet; saveMe(me);
+  if (A.profile) { A.profile.wallet = null; if (!A.profile.email) { A.user = A.profile = null; } if (typeof saveDemo === "function") saveDemo(); }
+  try { contract = undefined; } catch {}
+  const ci = document.getElementById("chainInfo"); if (ci) ci.textContent = "Not connected.";
+  const c = document.getElementById("connect"); if (c) c.textContent = "Connect Core Wallet";
+  paintUser(); toast("Wallet disconnected. Connect again to pick any account.");
+  if (curTab === "login") renderLogin();
+}
+function walletBar(where) {
+  if (!where || where.querySelector(".wallet-bar")) return;
+  where.insertAdjacentHTML("beforeend", `<div class="wallet-bar row"><button class="secondary" data-w="switch">Switch wallet</button><button class="secondary" data-w="off">Disconnect</button></div>`);
+  where.querySelector('[data-w="switch"]').onclick = switchWallet;
+  where.querySelector('[data-w="off"]').onclick = disconnectWallet;
+}
+const _stWB = showTab; showTab = function (id) { _stWB(id);
+  if (id === "chain") walletBar(document.getElementById("chainInfo")?.parentElement);
+  if (id === "login") setTimeout(() => { if (getMe().wallet || A.profile?.wallet) walletBar(document.querySelector("#t-login .welcome-form") || document.getElementById("t-login")); }, 0);
+};
 async function toFuji() {
   try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: FUJI.chainId }] }); }
   catch (e) { if (e.code === 4902) await window.ethereum.request({ method: "wallet_addEthereumChain", params: [FUJI] }).catch(() => {}); }
@@ -172,6 +207,6 @@ function useWallet(addr) {
   paintUser();
 }
 if (window.ethereum) {
-  window.ethereum.request({ method: "eth_accounts" }).then((a) => { if (a && a[0]) useWallet(a[0]); }).catch(() => {});
-  window.ethereum.on?.("accountsChanged", (a) => { if (a && a[0]) useWallet(a[0]); });
+  if (!noAuto()) window.ethereum.request({ method: "eth_accounts" }).then((a) => { if (a && a[0]) useWallet(a[0]); }).catch(() => {});
+  window.ethereum.on?.("accountsChanged", (a) => { if (a && a[0] && !noAuto()) { useWallet(a[0]); if (curTab === "chain") $("#connect").onclick(); } });
 }
