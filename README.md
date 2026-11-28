@@ -2,7 +2,7 @@
 
 **Live site:** https://ticketlot.vercel.app
 
-**Smart contract (Avalanche Fuji):** `0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0`, see [Snowtrace](https://testnet.snowtrace.io/address/0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0)
+**Smart contract (Avalanche Fuji):** `0x760888773371AdA445Daca58C8DC1b115A30f879`, see [Snowtrace](https://testnet.snowtrace.io/address/0x760888773371AdA445Daca58C8DC1b115A30f879)
 
 AI-assisted, verifiably fair ticketing and allocation on Avalanche. Built for BASECAMP 2026 (GDGoC GIKI).
 

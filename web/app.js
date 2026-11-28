@@ -1,6 +1,6 @@
 // ================= CONFIG =================
 // After deploying contracts/TicketALot.sol on Fuji via Remix, paste the address here.
-let CONTRACT_ADDRESS = (window.TAL_CONFIG || {}).CONTRACT_ADDRESS || "0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0"; // live on Fuji
+let CONTRACT_ADDRESS = (window.TAL_CONFIG || {}).CONTRACT_ADDRESS || "0x760888773371AdA445Daca58C8DC1b115A30f879"; // live on Fuji
 try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("ticketalot_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
   rpcUrls: ["https://avalanche-fuji-c-chain-rpc.publicnode.com", "https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };

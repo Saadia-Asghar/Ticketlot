@@ -57,3 +57,6 @@ Found and fixed during these tests: a gate worker couldn't request access to an 
 Note: the frontend was then replaced with the latest version from GitHub (commit bcfa04d), as requested. The persona flows above were run on the previous frontend and should be re-run on the new one.
 
 Not tested: the same flows with two real Supabase accounts on two devices, and on-chain actions with contract v2 (waiting for test AVAX to deploy it).
+
+## Deployment (28 Nov 2026)
+The new contract (GitHub version, 41/41 tests) is live on Fuji at [0x760888773371AdA445Daca58C8DC1b115A30f879](https://testnet.snowtrace.io/address/0x760888773371AdA445Daca58C8DC1b115A30f879). Every function in the ABI is in the deployed code. The first version (0x2603…03E0) stays on-chain but the site no longer uses it.

@@ -5,7 +5,7 @@
 ## The rules, and how we meet them
 | Rule (from the organizers' emails) | Status | Proof to show judges |
 |---|---|---|
-| **Mandatory:** at least one working smart contract on Avalanche C-Chain Mainnet or **Fuji** | ✅ Deployed: `0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0` | Contract address + a live `draw` transaction on the Fuji explorer |
+| **Mandatory:** at least one working smart contract on Avalanche C-Chain Mainnet or **Fuji** | ✅ Deployed: `0x760888773371AdA445Daca58C8DC1b115A30f879` | Contract address + a live `draw` transaction on the Fuji explorer |
 | Pick a track | ✅ **NFTs & Digital Ownership** (primary). Also fits AI & Agentic AI, Payments & Fintech, SocialFi | Slide 1 states the track |
 | Presentations Sat 28 Nov, 10:00–13:00 | Prepare a 3-minute pitch + live demo | Script below |
 | Non-GIKI: CNIC, own transport, hotspot backup | Bring hotspot: demo needs the internet for the Fuji RPC + CDNs | Demo mode also runs offline once loaded |

@@ -47,7 +47,7 @@ Environment variables (Project → Settings → Environment Variables, type **Co
 | `SUPABASE_URL` | https://mxnejanxzmjbunodlwmz.supabase.co | public |
 | `SUPABASE_ANON_KEY` | the anon public key | public by design; the build refuses a service_role key |
 | `AVAX_PKR` | 5000 | rupee rate for display; update before the demo |
-| `CONTRACT_ADDRESS` | 0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0 | optional: already the default in web/app.js |
+| `CONTRACT_ADDRESS` | 0x760888773371AdA445Daca58C8DC1b115A30f879 | optional: already the default in web/app.js |
 
 `scripts/gen-config.js` runs as the build command and writes these into `web/config.js`. Values in code are the fallback.
 Supabase Site URL is https://ticketlot.vercel.app, with `http://localhost:5173/**` as an extra redirect.
