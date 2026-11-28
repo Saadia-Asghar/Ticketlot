@@ -202,7 +202,7 @@ function myTicketCard(t) {
   const ev = t.demo ? EVENTS[t.ev] : { name: t.name, kind: "NFT ticket", color: "#8fe3b0" };
   const label = { own: "Valid · works once at the gate", resale: `Listed for resale · ${t.demo ? t.listPrice : ethers.formatEther(t.listPrice)} AVAX`, used: "Used at the gate" }[t.state];
   const actions = t.demo ? "" : t.state === "own"
-    ? `<button class="ghost" data-mt="sell" data-id="${t.id}">Resell</button><button class="ghost" data-mt="gift" data-id="${t.id}">Gift</button><a class="btnlink" target="_blank" href="https://testnet.snowtrace.io/nft/${CONTRACT_ADDRESS}/${t.id}">View NFT</a>`
+    ? `<button data-mt="qr" data-id="${t.id}">Gate QR</button><button class="ghost" data-mt="sell" data-id="${t.id}">Resell</button><button class="ghost" data-mt="gift" data-id="${t.id}">Gift</button><a class="btnlink" target="_blank" href="https://testnet.snowtrace.io/nft/${CONTRACT_ADDRESS}/${t.id}">View NFT</a>`
     : `<a class="btnlink" target="_blank" href="https://testnet.snowtrace.io/nft/${CONTRACT_ADDRESS}/${t.id}">View NFT</a>`;
   return `<div class="mt-card ${t.state}">${coverHTML(ev, "banner")}<div class="mt-body">
     <b>${fjEsc(ev.name)}</b><span class="muted small">Ticket #${t.id}${t.demo ? " · demo" : " · on Avalanche"}</span>
@@ -224,7 +224,7 @@ async function renderMyTickets() {
     const mine = await myChainTickets(addr);
     box.querySelector("p.muted").textContent = `Wallet ${fjShort(addr)} · ${mine.length} ticket${mine.length === 1 ? "" : "s"} on Avalanche`;
     box.querySelector("#mtChain").innerHTML = mine.length ? groups(mine) : `<p class="muted">No tickets in this wallet yet. Buy one on Events or on Live on Fuji.</p>`;
-    box.querySelectorAll("[data-mt]").forEach((b) => (b.onclick = () => myTicketAction(b.dataset.mt, +b.dataset.id, mine.find((t) => t.id === +b.dataset.id))));
+    box.querySelectorAll("[data-mt]").forEach((b) => (b.onclick = () => b.dataset.mt === "qr" ? showGateQR(+b.dataset.id) : myTicketAction(b.dataset.mt, +b.dataset.id, mine.find((t) => t.id === +b.dataset.id))));
   } catch (e) { box.querySelector("#mtChain").innerHTML = `<p class="bad">Couldn't load tickets: ${fjErr(e)}</p>`; }
 }
 async function myTicketAction(kind, id, t) {
@@ -243,3 +243,110 @@ async function myTicketAction(kind, id, t) {
   } catch (e) { toast(fjErr(e), true); }
 }
 const _raMT = renderAttend; renderAttend = function () { _raMT(); renderMyTickets(); };
+
+// ================= GATE QR: the holder shows a live code, the gate scans it =================
+// Holder: "Gate QR" on My tickets signs a 2-minute code with the wallet that owns the ticket.
+// Gate: the camera reads the QR (or the code is pasted), the site checks it against the blockchain,
+// and "Admit" records the check-in on-chain, so the same ticket can never get in twice.
+const JSQR_URL = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+const JSQR_SRI = "sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx";
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = JSQR_URL; s.integrity = JSQR_SRI; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = () => bad(new Error("Couldn't load the QR reader")); document.head.appendChild(s); });
+}
+
+async function showGateQR(tokenId) {
+  try {
+    const c = await fjContract(), deadline = Math.floor(Date.now() / 1000) + GATE_CODE_TTL;
+    const digest = await c.checkInDigest(tokenId, deadline);
+    const sig = await c.runner.signMessage(ethers.getBytes(digest)), code = `TAL:${tokenId}:${deadline}:${sig}`;
+    const m = document.createElement("div"); m.className = "gq-modal";
+    m.innerHTML = `<div class="gq-box"><button class="gq-x" aria-label="Close">×</button><h3>Ticket #${tokenId}</h3><div id="gqQR"></div>
+      <p class="muted small">Show this at the gate. It expires in <b id="gqLeft">2:00</b> and works once, so a screenshot is useless.</p>
+      <button class="ghost" id="gqCopy">Copy code</button></div>`;
+    document.body.appendChild(m);
+    new QRCode(m.querySelector("#gqQR"), { text: code, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.L });
+    let tick = 0;
+    const close = () => { clearInterval(tick); m.remove(); };
+    m.querySelector(".gq-x").onclick = close; m.onclick = (e) => { if (e.target === m) close(); };
+    m.querySelector("#gqCopy").onclick = () => navigator.clipboard?.writeText(code).then(() => toast("Code copied. Paste it on the Gate page."));
+    tick = setInterval(() => {
+      const s = deadline - Math.floor(Date.now() / 1000);
+      if (s <= 0) { clearInterval(tick); m.querySelector(".gq-box").innerHTML = `<h3>Code expired</h3><p>Tap Gate QR again for a fresh one.</p><button class="ghost gq-x">Close</button>`; m.querySelector(".gq-x").onclick = close; return; }
+      const el = m.querySelector("#gqLeft"); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }, 1000);
+  } catch (e) { toast(fjErr(e), true); }
+}
+
+// check a scanned code against the blockchain without sending anything
+async function verifyGateCode(code) {
+  const c = await contractFor(), id = code.tokenId;
+  let owner; try { owner = await c.ownerOf(id); } catch { return { ok: false, why: `Ticket #${id} does not exist. Fake ticket.` }; }
+  const t = await c.tickets(id);
+  if (t.used) return { ok: false, why: `Ticket #${id} was already used. Someone is reusing it.` };
+  if (Number(code.deadline) < Date.now() / 1000) return { ok: false, why: "This QR has expired. Ask the guest to open a fresh one." };
+  const digest = await c.checkInDigest(id, code.deadline);
+  const signer = ethers.verifyMessage(ethers.getBytes(digest), code.sig);
+  if (signer.toLowerCase() !== owner.toLowerCase()) return { ok: false, why: "This QR wasn't made by the ticket's owner. Copied or fake." };
+  const e = await c.events(t.eventId);
+  return { ok: true, id, owner, name: e.name };
+}
+
+(function buildGateScan() {
+  const card = document.getElementById("gateOut")?.closest(".card"); if (!card) return;
+  card.insertAdjacentHTML("afterbegin", `<div class="gs">
+    <h3>Scan a ticket QR</h3>
+    <p class="muted small">Checks the ticket on Avalanche: real, owned by this person, not used yet.</p>
+    <div class="row"><button id="gsCam" class="big">Scan with camera</button>
+      <input id="gsCode" placeholder="or paste a TAL: code" class="mono" style="flex:1;min-width:200px"><button id="gsCheck" class="ghost">Check</button></div>
+    <div class="gs-cam" id="gsCamBox" hidden><video id="gsVideo" playsinline muted></video><button class="ghost" id="gsStop">Stop camera</button></div>
+    <div id="gsOut"></div>
+    <details class="gs-demo"><summary>Demo tickets (type a number)</summary></details>
+  </div>`);
+  // the old number-based demo checker moves inside the "Demo tickets" fold
+  const demo = card.querySelector(".gs-demo");
+  [...card.children].filter((el) => !el.classList.contains("gs")).forEach((el) => demo.appendChild(el));
+  let stream = null, raf = 0;
+  const stop = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); stream = null; document.getElementById("gsCamBox").hidden = true; };
+  const out = (cls, html) => { document.getElementById("gsOut").innerHTML = `<div class="gateout ${cls}" style="font-size:20px;padding:18px">${html}</div>`; };
+  async function handle(text) {
+    const code = parseGateCode(text);
+    if (!code) {
+      const n = String(text).match(/^ticketalot:demo:(\d+)/) || String(text).match(/^\s*(\d+)\s*$/);
+      if (n) { demo.open = true; document.getElementById("gateId").value = n[1]; document.getElementById("gateBtn").click(); return; }
+      return out("bad", "DENIED<br><small>Not a Ticket-Lot QR.</small>");
+    }
+    out("", "Checking on Avalanche…");
+    try {
+      const v = await verifyGateCode(code);
+      if (!v.ok) return out("bad", `DENIED<br><small>${fjEsc(v.why)}</small>`);
+      out("ok", `VALID · ticket #${v.id}<br><small>${fjEsc(v.name)} · owner ${fjShort(v.owner)}</small><div class="row" style="justify-content:center;margin-top:10px"><button id="gsAdmit">Admit and mark used</button></div>`);
+      document.getElementById("gsAdmit").onclick = async () => {
+        const res = await fjSend(`Check in #${v.id}`, "gsOut", (c) => c.checkIn(code.tokenId, code.deadline, code.sig));
+        if (res) out("ok", `ADMITTED · ticket #${v.id}<br><small>Recorded on Avalanche ${fjTx(res.r.hash)}. This ticket can't be used again.</small>`);
+      };
+    } catch (e) { out("bad", `Couldn't check: ${fjErr(e)}`); }
+  }
+  document.getElementById("gsCheck").onclick = () => handle(document.getElementById("gsCode").value);
+  document.getElementById("gsStop").onclick = stop;
+  document.getElementById("gsCam").onclick = async () => {
+    try {
+      const detector = "BarcodeDetector" in window ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+      if (!detector) await loadJsQR();
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const v = document.getElementById("gsVideo"); v.srcObject = stream; await v.play(); document.getElementById("gsCamBox").hidden = false;
+      const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      const loop = async () => {
+        if (!stream) return;
+        let text = null;
+        if (v.readyState >= 2) {
+          if (detector) { const r = await detector.detect(v).catch(() => []); text = r[0]?.rawValue || null; }
+          else { cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0); const img = cx.getImageData(0, 0, cv.width, cv.height); text = jsQR(img.data, img.width, img.height)?.data || null; }
+        }
+        if (text) { stop(); handle(text); } else raf = requestAnimationFrame(loop);
+      };
+      loop();
+    } catch (e) { stop(); out("bad", /Permission|NotAllowed/i.test(e.name + e.message) ? "Camera blocked. Allow camera access for this site, or paste the code." : fjErr(e)); }
+  };
+  const _stGS = showTab; showTab = function (id) { if (curTab === "gate" && id !== "gate") stop(); _stGS(id); };
+})();

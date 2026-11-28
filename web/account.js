@@ -118,10 +118,10 @@ const FAUCET_URL = "https://build.avax.network/console/primary-network/faucet";
   const how = document.querySelector("#t-home .how") || document.querySelector("#t-home .home");
   if (how && !document.getElementById("pkBand")) how.insertAdjacentHTML(how.classList.contains("how") ? "beforebegin" : "afterend", `
     <section class="pk" id="pkBand" aria-labelledby="pkTitle">
-      <h2 class="sec-title" id="pkTitle">Made for Pakistan</h2>
+      <h2 class="sec-title" id="pkTitle">Crypto made easy</h2>
       <div class="pk-tiles">
-        <div class="wtile mint"><span class="t-lbl">No crypto needed</span><b class="w-num">Email</b><span class="t-chip">is enough to enter</span></div>
-        <div class="wtile sky"><span class="t-lbl">Prices you know</span><b class="w-num">Rs</b><span class="t-chip">full total up front</span></div>
+        <div class="wtile mint"><span class="t-lbl">Your ticket is an</span><b class="w-num">NFT</b><span class="t-chip">in your own wallet</span></div>
+        <div class="wtile sky"><span class="t-lbl">Pay in</span><b class="w-num">AVAX</b><span class="t-chip">Rs price shown too</span></div>
         <div class="wtile lime"><span class="t-lbl">Your language</span><b class="w-num ur-num">اردو</b><span class="t-chip">one tap</span></div>
         <div class="wtile pink"><span class="t-lbl">Core Wallet</span><b class="w-num">3 min</b><span class="t-chip">guided, step by step</span></div>
       </div>

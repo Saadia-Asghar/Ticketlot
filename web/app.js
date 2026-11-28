@@ -424,7 +424,7 @@ function renderAttend() {
       <div><label>${T("Email (for your result and reminders)", "ای میل (نتیجہ اور یاددہانی کے لیے)")}</label><input type="text" id="aEmail" placeholder="you@giki.edu.pk" autocomplete="email" inputmode="email"></div>
     </div>
     <div class="row"><button id="aEnter" class="big">${T("Enter with email", "ای میل سے حصہ لیں")}</button><span class="muted">or</span><button class="ghost" id="aWallet">${T("Use my crypto wallet", "اپنا کرپٹو والیٹ استعمال کریں")}</button></div>
-    <p class="muted small">No wallet? No problem. Entering with email creates a ticket wallet for you behind the scenes. You can move tickets to your own wallet any time.</p>` : ""}
+    <p class="muted small">Your ticket is an NFT on Avalanche. Use a wallet to own it yourself.</p>` : ""}
     <div class="row">
       ${stage >= 1 ? `<button class="ghost" id="aCal">Add to calendar</button><button class="ghost" id="aShare">Share event</button>` : ""}
       ${result === "wait" ? `<button class="ghost" id="aNotify">${S.notify ? "We'll email you" : "Notify me if a ticket frees up"}</button>` : ""}
@@ -483,7 +483,7 @@ document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => showTab
 // ================= HELP PANEL + FIRST-VISIT TOUR (RESEARCH.md round 3) =================
 const HELP = {
   home: ["Welcome", ["<b>Pick who you are</b> on the cards to jump straight to your part.", "<b>Next</b> at the bottom walks you through everything in order.", "Questions? See <b>Common questions</b> at the bottom of this page."]],
-  wallet: ["Wallet setup", ["You <b>don't need a wallet</b> to enter. Email works too.", "Each step turns green by itself when it's done.", "<b>Never</b> type your recovery phrase into any website, including this one."]],
+  wallet: ["Wallet setup", ["Your tickets are NFTs, so they live in your wallet. Setting one up takes 3 minutes.", "Each step turns green by itself when it's done.", "<b>Never</b> type your recovery phrase into any website, including this one."]],
   create: ["Create the event", ["Write what you're giving away in one sentence, or click an example.", "The assistant fills in seats, price, resale cap and the sign-up window.", "A secret is locked in now so the draw can't be changed later."]],
   entries: ["Collect entries", ["<b>Add test crowd</b> adds fake people, including some bots.", "Red rows were flagged by the AI. <b>Untick</b> anyone you know is real.", "When you're happy, click <b>Run the fair draw</b>."]],
   attend: ["Your entry", ["Fill in <b>name and email</b> and press Enter. That's it.", "The cost box shows the full total before you commit.", "After the draw, this page shows your result, your QR ticket or your waitlist place."]],
@@ -500,7 +500,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#help
 
 const TOUR = [
   ["A fair draw, not a race", "Everyone who enters gets the same chance. Bots are filtered out."],
-  ["Enter with just your email", "No crypto needed. Don't win? Your deposit comes back."],
+  ["Your ticket lives in your wallet", "An NFT on Avalanche. It can't be faked or copied."],
   ["Follow the Next button", "Back and Next sit at the bottom of every page."],
 ];
 let tourI = 0;

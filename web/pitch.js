@@ -126,8 +126,8 @@ const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF()
   <section class="pitch">
     <div class="card start-here">
       <div class="sh-grid">
-        <div><small>The problem</small><b>Fake tickets, scalpers and bots</b><span>Screenshots get sold twice. Bots buy everything, then resell at 5×.</span></div>
-        <div><small>What Ticket-Lot does</small><b>Sell tickets as NFTs on Avalanche</b><span>Each ticket lives in the buyer's wallet. Can't be faked, resale is capped.</span></div>
+        <div><small>The problem</small><b>Fake tickets and copied QR codes</b><span>A screenshot of a QR code gets sold to five people. Only one gets in.</span></div>
+        <div><small>What Ticket-Lot does</small><b>NFT tickets with a live gate QR</b><span>The QR is signed by the owner's wallet and expires in 2 minutes. The gate scans it once.</span></div>
         <div><small>Plus</small><b>Run fair draws</b><span>For giveaways and sold-out events. Anyone can check the winners.</span></div>
       </div>
       <div class="sh-cta">

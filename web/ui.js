@@ -123,7 +123,7 @@ setMode(MODE); showTab(curTab);
 const FLOWS = {
   attendee: { label: "I want tickets", color: "#6a4be0", cta: ["Browse events", "explore", "attendee"], steps: [
     ["Pick an event", "Filter by your interests and city.", "M8 6h32v36H8z M14 14h20 M14 22h20 M14 30h12"],
-    ["Enter in seconds", "Name, email, done. No wallet needed.", "M10 24h28 M28 14l10 10-10 10"],
+    ["Enter in seconds", "Connect your wallet and pay in AVAX.", "M10 24h28 M28 14l10 10-10 10"],
     ["Fair draw", "Bots filtered. Everyone gets the same chance.", "M24 6a18 18 0 1 0 .1 0 M24 14v10l7 5"],
     ["Get your result", "QR ticket, waitlist spot, or a full refund.", "M8 12h32v24H8z M16 20h4v4h-4z M24 20h8 M24 28h8"],
     ["Walk in", "Scan once at the gate. Keep it as a collectible.", "M12 40V10l20-4v38 M32 24h6"]] },

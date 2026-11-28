@@ -89,7 +89,7 @@ function obRender() {
       ${OB.wallet ? `<div class="okbox">Connected and verified: <span class="mono">${OB.wallet}</span></div>` : ""}
       <div class="row">${OB.wallet ? `<button id="obNext">Next</button>` : `<button id="obConnect">${window.ethereum ? "Connect Core Wallet" : "I don't have a wallet yet"}</button>`}
       <button class="ghost" id="obNoWallet">Skip, use email only</button></div>
-      <p class="muted small">No crypto? No problem: with email only, a ticket wallet is kept for you and you can link your own later.</p>`;
+      <p class="muted small">Tickets are NFTs on Avalanche, so they go to your wallet. Email is only for reminders.</p>`;
     const c = document.getElementById("obConnect"); if (c) c.onclick = obConnect;
     const n = document.getElementById("obNext"); if (n) n.onclick = () => { OB.step = 2; obRender(); };
     document.getElementById("obNoWallet").onclick = () => { OB.step = 2; obRender(); };
