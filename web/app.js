@@ -217,6 +217,7 @@ function returnTicket(id) {
 $("#verifyBtn").onclick = () => {
   const seed = $("#vSeed").value.trim(), randao = $("#vRandao").value.trim(), commit = $("#vCommit").value.trim();
   const out = $("#verifyOut");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(seed)) { out.innerHTML = "<p>This draw hasn't been run yet, so there is nothing to check. Come back after the organizer runs it.</p>"; return; }
   try {
     const okCommit = ethers.keccak256(seed) === commit.toLowerCase();
     let html = `<p>${okCommit ? "" : ""} The revealed secret ${okCommit ? "matches" : "does NOT match"} the fingerprint published before anyone signed up, so the organizer could not change it.</p>`;

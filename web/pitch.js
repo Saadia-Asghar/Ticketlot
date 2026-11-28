@@ -93,13 +93,11 @@ function walletFirstLogin() {
     if (!window.ethereum) { st.textContent = "No wallet found in this browser. Install Core Wallet, or use email below."; return; }
     try {
       const [addr] = await window.ethereum.request({ method: "eth_requestAccounts" });
-      const msg = `Sign in to Ticket-a-Lot\nWallet: ${addr}\nTime: ${new Date().toISOString()}`;
-      const sig = await window.ethereum.request({ method: "personal_sign", params: [ethers.hexlify(ethers.toUtf8Bytes(msg)), addr] });
-      if (ethers.verifyMessage(msg, sig).toLowerCase() !== addr.toLowerCase()) { st.textContent = "That signature didn't match the wallet."; return; }
+      await toFuji();
       const me = getMe(); me.wallet = addr.toLowerCase(); saveMe(me);
       if (!A.user) { A.user = A.profile = { name: me.name || addr.slice(0, 6) + "…" + addr.slice(-4), email: me.email || "", wallet: me.wallet, role: A.role || null }; if (typeof saveDemo === "function") saveDemo(); }
       else if (A.profile) A.profile.wallet = me.wallet;
-      paintUser(); st.textContent = `Signed in as ${addr.slice(0, 6)}…${addr.slice(-4)}. Add an email below only if you want to use other devices.`;
+      paintUser(); st.textContent = `Connected: ${addr.slice(0, 6)}…${addr.slice(-4)}`; showTab("explore");
       toast("Wallet connected");
     } catch (e) { st.textContent = e.message || "Wallet request cancelled"; }
   };
@@ -161,3 +159,19 @@ const _renderLoginWF = renderLogin; renderLogin = function () { _renderLoginWF()
   document.querySelectorAll("[data-pgo]").forEach((b) => (b.onclick = () => showTab(b.dataset.pgo)));
 })();
 document.title = "Ticket-a-Lot · NFT tickets on Avalanche";
+
+// ---------- One-click wallet: switch to Fuji, and reconnect silently on return ----------
+async function toFuji() {
+  try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: FUJI.chainId }] }); }
+  catch (e) { if (e.code === 4902) await window.ethereum.request({ method: "wallet_addEthereumChain", params: [FUJI] }).catch(() => {}); }
+}
+function useWallet(addr) {
+  const me = getMe(); me.wallet = addr.toLowerCase(); saveMe(me);
+  if (!A.user) { A.user = A.profile = { name: me.name || addr.slice(0, 6) + "…" + addr.slice(-4), email: me.email || "", wallet: me.wallet, role: A.role || null }; if (typeof saveDemo === "function") saveDemo(); }
+  else if (A.profile && !A.profile.wallet) A.profile.wallet = me.wallet;
+  paintUser();
+}
+if (window.ethereum) {
+  window.ethereum.request({ method: "eth_accounts" }).then((a) => { if (a && a[0]) useWallet(a[0]); }).catch(() => {});
+  window.ethereum.on?.("accountsChanged", (a) => { if (a && a[0]) useWallet(a[0]); });
+}
