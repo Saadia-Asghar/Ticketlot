@@ -640,3 +640,23 @@ details.email-opt[open]{padding-bottom:var(--s3)}
 .wallet-bar{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s3)}
 .macct{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.macct button{flex:1;min-width:0;font-size:13px;padding:8px 10px;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:12px}
 .macct button[data-ma="out"]{color:#c0392b}
+
+/* ===== pitch section in the Tiki world: flat, borderless tiles (overrides the block above) ===== */
+.pitch .card{border:0;background:var(--surface);padding:var(--s6)}
+.pitch-main{background:var(--surface)!important}
+.pitch-hack{border:0!important}
+.why3{grid-template-columns:repeat(3,1fr);gap:var(--s4);margin-top:var(--s5)}
+@media(max-width:900px){.why3{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.why3{grid-template-columns:1fr}}
+.why3 div,.modecards div{border:0;border-radius:var(--r-tile);padding:var(--s5);gap:var(--s2);min-height:150px}
+.why3 div:nth-child(1){background:var(--mint)}.why3 div:nth-child(2){background:var(--sky)}.why3 div:nth-child(3){background:var(--lime)}
+.why3 div:nth-child(4){background:var(--pink)}.why3 div:nth-child(5){background:var(--peach)}.why3 div:nth-child(6){background:var(--sun)}
+.why3 b,.modecards b{font-size:20px;font-weight:900;letter-spacing:-.01em;line-height:1.15}
+.why3 span,.modecards span{color:var(--ink);opacity:.78;font-size:15px;font-weight:600}
+.why3 div svg.avax{width:28px;height:28px;margin:0 0 var(--s1)}
+.pitch-two .card{display:flex;flex-direction:column}
+.modecards{flex:1;margin:var(--s3) 0 0}
+.modecards div{justify-content:flex-end}
+.modecards div:nth-child(1){background:var(--sky)}.modecards div:nth-child(2){background:var(--lime)}
+ul.ticks li{font-weight:700}
+.pitch-two .card>button.ghost{align-self:flex-start;margin-top:auto}
