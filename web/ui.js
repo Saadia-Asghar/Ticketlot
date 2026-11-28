@@ -4,13 +4,13 @@
 
 // ---------- 1. Navigation per persona (max 4 items) ----------
 Object.assign(MODE_NAV, {
-  all: ["home", "explore", "why"],                       // visitor who hasn't picked a role yet
-  attendee: ["home", "explore", "attend", "verify"],
-  organizer: ["home", "create", "dash", "explore"],
+  all: ["home", "explore", "gate"],                       // visitor who hasn't picked a role yet
+  attendee: ["home", "explore", "attend", "gate"],
+  organizer: ["home", "chain", "dash", "gate"],
   volunteer: ["home", "gate"],
 });
 Object.keys(MODE_INTRO).forEach((k) => delete MODE_INTRO[k]);   // no extra banners
-const NAV_LABEL = { home: "Home", explore: "Events", why: "Why us", attend: "My tickets", verify: "Results", dash: "Dashboard", create: "Create event", gate: "Gate", chain: "Live on Fuji", wallet: "Wallet" };
+const NAV_LABEL = { home: "Home", explore: "Events", why: "Why us", attend: "My tickets", verify: "Results", dash: "Dashboard", create: "Create event", gate: "Verify ticket", chain: "Sell tickets", wallet: "Wallet" };
 document.querySelectorAll(".topnav [data-go]").forEach((b) => { if (NAV_LABEL[b.dataset.go]) { b.textContent = NAV_LABEL[b.dataset.go]; b.removeAttribute("data-ur"); } });
 
 // ---------- 2. One tidy header: logo · persona nav · Menu ----------
@@ -122,20 +122,18 @@ setMode(MODE); showTab(curTab);
 // ---------- 8. Home: "How it works for you" — workflow per persona ----------
 const FLOWS = {
   attendee: { label: "I want tickets", color: "#6a4be0", cta: ["Browse events", "explore", "attendee"], steps: [
-    ["Pick an event", "Filter by your interests and city.", "M8 6h32v36H8z M14 14h20 M14 22h20 M14 30h12"],
-    ["Enter in seconds", "Connect your wallet and pay in AVAX.", "M10 24h28 M28 14l10 10-10 10"],
-    ["Fair draw", "Bots filtered. Everyone gets the same chance.", "M24 6a18 18 0 1 0 .1 0 M24 14v10l7 5"],
-    ["Get your result", "QR ticket, waitlist spot, or a full refund.", "M8 12h32v24H8z M16 20h4v4h-4z M24 20h8 M24 28h8"],
-    ["Walk in", "Scan once at the gate. Keep it as a collectible.", "M12 40V10l20-4v38 M32 24h6"]] },
-  organizer: { label: "I organize events", color: "#1f1a33", cta: ["Create an event", "create", "organizer"], steps: [
-    ["Describe it", "One sentence. Tiki fills in seats, price and rules.", "M8 10h32 M8 20h32 M8 30h20 M34 30l6 6"],
-    ["Pick the rules", "Fair draw or tickets, refund policy, who can enter.", "M10 14h28 M10 24h28 M10 34h28 M18 10v8 M30 20v8 M22 30v8"],
+    ["Connect wallet", "Core Wallet or MetaMask, on Avalanche.", "M8 14h32v24H8z M8 20h32 M30 28h4"],
+    ["Get an NFT ticket", "Buy it, or win it in a draw. It's yours.", "M8 12h32v24H8z M16 20h4v4h-4z M24 20h8 M24 28h8"],
+    ["Show your gate QR", "Made by your wallet. Expires in 2 minutes.", "M8 8h10v10H8z M30 8h10v10H30z M8 30h10v10H8z M30 30h4v4"],
+    ["Scan and enter", "Checked on Avalanche. Works once.", "M24 6a18 18 0 1 0 .1 0 M16 24l6 6 10-12"]] },
+  organizer: { label: "I organize events", color: "#1f1a33", cta: ["Sell tickets or run a draw", "chain", "organizer"], steps: [
+    ["Create a ticket sale", "Name, price, how many. Live on Avalanche.", "M8 10h32 M8 20h32 M8 30h20 M34 30l6 6"],
+    ["Or run a draw", "For giveaways and sold-out seats. Optional.", "M24 6a18 18 0 1 0 .1 0 M16 24l6 6 10-12"],
     ["Share it", "Ready-made WhatsApp text and Instagram cards.", "M34 10a5 5 0 1 0 .1 0 M14 24a5 5 0 1 0 .1 0 M34 38a5 5 0 1 0 .1 0 M18 22l12-8 M18 26l12 8"],
-    ["Run the draw", "Bots flagged, winners picked, proof published.", "M24 6a18 18 0 1 0 .1 0 M16 24l6 6 10-12"],
     ["Get paid", "Sales unlock when the event starts.", "M8 16h32v20H8z M8 22h32 M30 30h4"]] },
   volunteer: { label: "I work the gate", color: "#15803d", cta: ["Open the gate", "gate", "volunteer"], steps: [
     ["Sign in", "Your admin adds you to the gate team.", "M24 8a8 8 0 1 0 .1 0 M10 40c2-8 26-8 28 0"],
-    ["Scan or type", "Enter the ticket number from the QR.", "M8 8h10v10H8z M30 8h10v10H30z M8 30h10v10H8z M30 30h4v4"],
+    ["Scan the QR", "Camera reads the guest's gate QR.", "M8 8h10v10H8z M30 8h10v10H30z M8 30h10v10H8z M30 30h4v4"],
     ["Green or red", "Green: let them in. Red: the reason is shown.", "M24 6a18 18 0 1 0 .1 0 M16 24l6 6 10-12"],
     ["Watch the count", "See how full the venue is, live.", "M8 38V26 M18 38V18 M28 38V22 M38 38V10"]] },
 };

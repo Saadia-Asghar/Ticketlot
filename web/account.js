@@ -9,7 +9,7 @@ const shortAddr = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 // ---------- header: a Sign in door, top right, like the pin ----------
 (function addSignInDoor() {
   const menu = document.querySelector("header .menuwrap"); if (!menu) return;
-  menu.insertAdjacentHTML("beforebegin", `<button class="door" id="doorBtn" aria-label="Sign in">${DOOR_IN}<span>Sign in</span></button>`);
+  menu.insertAdjacentHTML("beforebegin", `<button class="door" id="doorBtn" aria-label="Connect wallet">${DOOR_IN}<span>Connect wallet</span></button>`);
   document.getElementById("doorBtn").onclick = () => showTab("login");
 })();
 const paintDoor = () => { const d = document.getElementById("doorBtn"); if (d) d.hidden = !!A.user; };

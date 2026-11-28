@@ -14,7 +14,8 @@ Point at: *Tickets you truly own*, the Avalanche/AVAX pills, and the Why on Aval
 ## 2. Sell tickets (60 s), Menu → Live on Fuji, left card
 1. Event name "GIKI Tech Talk", price 0.01, 50 tickets → **1. Create ticket sale** → confirm. Say: "This created the sale on Avalanche."
 2. **2. Buy a ticket** → confirm. Say: "The ticket is now an NFT in my wallet."
-3. Click **See the NFT on Snowtrace**. Say: "Resale is capped at 110% by the code, and it can be scanned only once at the gate."
+3. Click **See the NFT on Snowtrace**. Say: "Resale is capped at 110% by the code."
+4. **The gate (the key moment):** open **My tickets → Gate QR** on your laptop. On your phone, open the site → **Verify ticket → Scan with camera** and point it at the QR. It shows **VALID**. Press **Admit and mark used** (phone wallet must be the organizer's). Scan the same QR again: **DENIED, already used**. Say: "A screenshot or a copied QR can't get in twice. This is what stops fake tickets."
 
 ## 3. Run a draw (60 s), right card
 1. "2 free hoodies", 2 winners, deposit 0 → **1. Create draw** → confirm. Say: "A sealed secret is locked on-chain now, so nobody can change the winners later."
