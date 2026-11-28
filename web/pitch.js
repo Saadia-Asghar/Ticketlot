@@ -210,3 +210,30 @@ if (window.ethereum) {
   if (!noAuto()) window.ethereum.request({ method: "eth_accounts" }).then((a) => { if (a && a[0]) useWallet(a[0]); }).catch(() => {});
   window.ethereum.on?.("accountsChanged", (a) => { if (a && a[0] && !noAuto()) { useWallet(a[0]); if (curTab === "chain") $("#connect").onclick(); } });
 }
+
+// ---------- Menu: always offer Switch wallet, Disconnect wallet and Sign out ----------
+async function signOutAll() {
+  setNoAuto(true);
+  try { await window.ethereum?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }); } catch {}
+  try { if (typeof sb !== "undefined" && sb) await sb.auth.signOut(); } catch {}
+  try { localStorage.removeItem("ticketalot_demo_user"); } catch {}
+  const me = getMe(); delete me.wallet; saveMe(me);
+  A.user = A.profile = A.role = null; paintUser(); toast("Signed out"); showTab("home");
+}
+// Disconnect also clears the wallet saved on the account in the database.
+const _discDB = disconnectWallet;
+disconnectWallet = async function () {
+  try { if (typeof sb !== "undefined" && sb && A.user?.id) await sb.from("profiles").update({ wallet: null }).eq("id", A.user.id); } catch {}
+  await _discDB();
+};
+(function menuAccountButtons() {
+  const box = document.getElementById("mAccount"); if (!box || box.querySelector(".macct")) return;
+  box.insertAdjacentHTML("beforeend", `<div class="macct"><button data-ma="switch">Switch wallet</button><button data-ma="off">Disconnect wallet</button><button data-ma="out">Sign out</button></div>`);
+  const close = () => { const m = document.getElementById("menu"); if (m) m.hidden = true; };
+  box.querySelector('[data-ma="switch"]').onclick = () => { close(); switchWallet(); };
+  box.querySelector('[data-ma="off"]').onclick = () => { close(); disconnectWallet(); };
+  box.querySelector('[data-ma="out"]').onclick = () => { close(); signOutAll(); };
+  const paint = () => { const signed = !!(A.user || getMe().wallet);
+    box.querySelector(".macct").hidden = !signed; };
+  paint(); const _pu = paintUser; paintUser = function () { _pu(); paint(); };
+})();
