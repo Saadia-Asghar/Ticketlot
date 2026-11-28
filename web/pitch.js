@@ -55,6 +55,24 @@ function coinify(root) {
 const _rxC = renderExplore; renderExplore = function () { _rxC(); coinify(document.getElementById("t-explore")); };
 const _rAC = renderAttend; renderAttend = function () { _rAC(); coinify(document.getElementById("attendBody")); };
 
+// ---------- Wallet: never ask twice while a request is still open in Core ----------
+if (window.ethereum?.request && !window.ethereum.__dedupe) {
+  const raw = window.ethereum.request.bind(window.ethereum);
+  let pendingAccounts = null;
+  window.ethereum.request = (args) => {
+    if (args?.method !== "eth_requestAccounts") return raw(args);
+    if (pendingAccounts) return pendingAccounts;              // reuse the open request instead of failing
+    pendingAccounts = raw(args).finally(() => { pendingAccounts = null; });
+    return pendingAccounts;
+  };
+  window.ethereum.__dedupe = true;
+}
+// friendlier message for the "already pending" wallet error, wherever it comes from
+new MutationObserver(() => {
+  const t = document.getElementById("toast");
+  if (t && /already pending/i.test(t.textContent)) t.textContent = "Core Wallet is waiting for you: click the Core icon in your browser and approve the request.";
+}).observe(document.getElementById("toast"), { childList: true, characterData: true, subtree: true });
+
 // ---------- Sign-in: wallet first, email as a quiet option ----------
 function walletFirstLogin() {
   const form = document.querySelector("#t-login .welcome-form"); if (!form || form.dataset.wf) return;
