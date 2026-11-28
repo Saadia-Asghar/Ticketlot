@@ -53,8 +53,9 @@ document.addEventListener("pointermove", (e) => {
 });
 // Tiki reacts to app events
 new MutationObserver(() => {
-  const t = document.getElementById("toast"), msg = t.textContent, bad = t.classList.contains("bad");
+  const t = document.getElementById("toast"); let msg = t.textContent; const bad = t.classList.contains("bad");
   if (!t.classList.contains("show") || !msg) return;
+  if (bad && /user rejected|4001|ACTION_REJECTED/i.test(msg)) msg = "You cancelled it in your wallet. Nothing was sent.";
   if (bad) tikiSay("Oops: " + msg, "sad");
   else if (/Draw complete|You're in|Confirmed|Deployed|WELCOME|Published|Saved online|refund|transferred/i.test(msg)) tikiSay("Yay! " + msg, "happy");
 }).observe(document.getElementById("toast"), { attributes: true, childList: true });

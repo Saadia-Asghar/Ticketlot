@@ -238,6 +238,8 @@ $("#cDeploy").onclick = async () => {
     if (!contract && $("#connect").textContent.startsWith("Connect")) await $("#connect").onclick();
     const art = await (await fetch("TicketALot.json")).json();
     const signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
+    const me = await signer.getAddress(), bal = await signer.provider.getBalance(me);
+    if (bal < ethers.parseEther("0.05")) return toast(`This wallet (${me.slice(0, 6)}…${me.slice(-4)}) has no test AVAX. In Core, switch to the account that has AVAX, or get free AVAX from the faucet.`, true);
     toast("Confirm the deployment in your wallet…");
     const c = await new ethers.ContractFactory(art.abi, art.bytecode, signer).deploy();
     $("#chainInfo").innerHTML += `<br>Deploying… tx <a target="_blank" href="https://testnet.snowtrace.io/tx/${c.deploymentTransaction().hash}">${short(c.deploymentTransaction().hash)}</a>`;
