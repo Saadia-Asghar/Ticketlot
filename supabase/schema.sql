@@ -258,3 +258,20 @@ begin
   end if;
   return decision;
 end $$;
+
+-- =====================================================================
+-- v5: security audit fixes (safe to re-run)
+-- =====================================================================
+-- An event's owner can never be changed by an update
+create or replace function public.lock_event_owner() returns trigger language plpgsql as $$
+begin
+  if new.created_by is distinct from old.created_by then raise exception 'The event owner cannot be changed'; end if;
+  return new;
+end $$;
+drop trigger if exists lock_event_owner on public.events;
+create trigger lock_event_owner before update on public.events for each row execute function public.lock_event_owner();
+-- Updates must also leave the row owned by the same user
+drop policy if exists "own profile update" on public.profiles;
+create policy "own profile update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+drop policy if exists "organizers own update" on public.organizers;
+create policy "organizers own update" on public.organizers for update using (user_id = auth.uid()) with check (user_id = auth.uid());

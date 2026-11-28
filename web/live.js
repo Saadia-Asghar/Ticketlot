@@ -231,16 +231,17 @@ async function renderJoinGate() {
   const approved = reqs.filter((r) => r.status === "approved");
   box.innerHTML = `<h2>${canScan() ? "Your gate teams" : "Join an event's gate team"}</h2>
     <p class="lead">${canScan() ? "You can check tickets in below." : "Pick the event you're helping at. Its organizer approves you, then the scanner unlocks."}</p>
-    <div class="row"><select id="jgEvent">${EVENTS.map((e) => `<option value="${evKey(e)}">${esc2(e.name)}</option>`).join("")}</select><button id="jgAsk">Request access</button></div>
+    <div class="row"><select id="jgEvent">${gateEventList().map((e) => `<option value="${evKey(e)}">${esc2(e.name)}</option>`).join("")}</select><button id="jgAsk">Request access</button></div>
     ${reqs.length ? `<div class="reqlist">${reqs.map((r) => `<div class="req"><b>${esc2(nameOf(r.key))}</b><span class="pill ${r.status}">${STATUS_LABEL[r.status]}</span></div>`).join("")}</div>` : ""}
     ${!A.user ? `<p class="muted small">Sign in first (Menu, then account) so the organizer knows who you are.</p>` : ""}`;
   document.getElementById("jgAsk").onclick = requestAccess;
   if (approved.length && !canScan()) { A.role = "volunteer"; if (!A.user?.id && A.profile) { A.profile.role = "volunteer"; saveDemo(); } paintUser(); renderJoinGate(); }
   else if (!approved.length && A.role === "volunteer" && reqs.some((r) => r.status === "removed")) { A.role = null; if (!A.user?.id && A.profile) { A.profile.role = null; saveDemo(); } paintUser(); renderJoinGate(); toast("You were removed from this event's gate team", true); }
 }
+const gateEventList = () => (S.ev && !EVENTS.some((e) => e.name === S.ev.name) ? [S.ev, ...EVENTS] : EVENTS);
 async function requestAccess() {
   if (!A.user) { toast("Sign in first so the organizer can see who you are", true); return showTab("login"); }
-  const key = document.getElementById("jgEvent").value, ev = EVENTS.find((e) => evKey(e) === key);
+  const key = document.getElementById("jgEvent").value, ev = gateEventList().find((e) => evKey(e) === key);
   const name = A.profile?.name || getMe().name || "Volunteer", email = A.profile?.email || getMe().email || "";
   if (sb && A.user.id && ev?.dbId) {
     const { error } = await sb.from("team_requests").insert({ event_id: ev.dbId, user_id: A.user.id, name, email });

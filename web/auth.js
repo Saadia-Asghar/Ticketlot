@@ -238,7 +238,8 @@ async function renderDash() {
       st: { entered: S.entrants.length, flagged: S.entrants.filter((x) => x.flagged).length, won: S.drawn ? S.drawn.winners.length : 0, checked_in: S.tickets.filter((t) => t.used).length } }];
   }
   $("#dEvents").innerHTML = mine.length ? mine.map((e) => {
-    const bg = e.cover_url ? `url(${e.cover_url}) center/cover` : `linear-gradient(135deg,${e.color || "#e84142"},#111118)`;
+    const safeCover = /^https:\/\/[^\s"'()<>\\]+$/.test(e.cover_url || "") ? e.cover_url : "";
+    const bg = safeCover ? `url(${safeCover}) center/cover` : `linear-gradient(135deg,${/^#[0-9a-fA-F]{3,8}$/.test(e.color || "") ? e.color : "#e84142"},#111118)`;
     const sales = (e.st.won ?? 0) * Number(e.price_avax);
     return `<div class="erow"><div class="thumb" style="background:${bg}"></div>
       <div><b>${esc(e.title)}</b> <span class="pill ${e.status}">${e.status}</span><div class="muted" style="font-size:12px">${esc(e.kind)}${e.starts_at ? " · " + esc(e.starts_at) : ""}</div>

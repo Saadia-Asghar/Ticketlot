@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ticket-a-Lot</title>
+<title>Ticket-a-Lot · NFT tickets on Avalanche</title>
+<meta name="description" content="NFT ticketing on Avalanche: tickets you own, scalping blocked by smart contract, one-time check-in, and a provably fair draw for sold-out events.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0b10;--panel:#15151d;--line:#262633;--txt:#ececf1;--mut:#9a9aab;--red:#e84142;--ok:#2ecc71;--gold:#f5b041}
@@ -265,6 +266,16 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 .feed .ok{border-left:3px solid var(--ok)}.feed .bad{border-left:3px solid var(--red)}.feed span:first-child,.feed small{color:var(--mut)}
 .vrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .mrow2{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.mrow2 small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+
+.chainpills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}.chainpills>span{background:#15151d;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--txt);font-weight:600}
+.pitch{margin:10px 0 24px}.chaincard{background:linear-gradient(135deg,#2a1216,#15151d 55%,#101826)}
+.why3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.why3 div,.modecards div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.why3 span,.modecards span{color:var(--mut);font-size:13px}
+.modecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}@media(max-width:600px){.modecards{grid-template-columns:1fr}}
+ul.ticks{list-style:none;padding:0;margin:6px 0 12px}ul.ticks li{padding:6px 0 6px 26px;position:relative;color:var(--txt)}ul.ticks li::before{content:"";position:absolute;left:4px;top:11px;width:10px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg)}
+.hackcard{border-color:#1e6b3d}.reqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.reqs div{background:#0f2a1c;border:1px solid #1e6b3d;border-radius:12px;padding:12px 12px 12px 34px;display:flex;flex-direction:column;gap:4px;position:relative}.reqs span{color:var(--mut);font-size:13px}
+.reqs div::before{content:"";position:absolute;left:14px;top:17px;width:10px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg)}
 </style>
 </head>
 <body>
@@ -596,5 +607,6 @@ button.danger{border-color:#7f1d1d;color:#fca5a5}
 <script src="live.js"></script>
 <script src="ui.js"></script>
 <script src="console.js"></script>
+<script src="pitch.js"></script>
 </body>
 </html>

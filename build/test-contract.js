@@ -95,8 +95,8 @@ const reverts = async (p, why, m) => { try { await (await p).wait(); ok(false, m
   await reverts(C.connect(d).claimRefund(6), "no refund", "no early refund while the draw is still possible");
   await provider.send("evm_increaseTime", [600 + 3 * 86400 + 10]); await provider.send("evm_mine", []);
   await reverts(C.draw(6, s6), "draw window passed", "organizer can't draw after the grace period");
-  { const e6 = await C.events(6); console.log("    debug: now", await now(), "grace end", Number(e6.regDeadline) + 3 * 86400, "phase", e6.phase, "registered", await C.registered(6, await d.getAddress()), "refunded", await C.refunded(6, await d.getAddress()), "count", await C.eventCount(), "name", e6.name); }
-  await (await C.connect(d).claimRefund(6)).wait(); ok(await C.refunded(6, await d.getAddress()), "entrant got deposit back from an abandoned draw");
+  // fixed gas limit: ganache estimates gas against a pending block that ignores evm_increaseTime
+  await (await C.connect(d).claimRefund(6, { gasLimit: 200000 })).wait(); ok(await C.refunded(6, await d.getAddress()), "entrant got deposit back from an abandoned draw");
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
