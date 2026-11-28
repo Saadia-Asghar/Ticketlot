@@ -3,7 +3,7 @@
 let CONTRACT_ADDRESS = (window.TAL_CONFIG || {}).CONTRACT_ADDRESS || "0x260365f8226EF80a5DB3Eef2a0c29576ED1103E0"; // live on Fuji
 try { CONTRACT_ADDRESS = CONTRACT_ADDRESS || localStorage.getItem("ticketalot_contract") || ""; } catch {}
 const FUJI = { chainId: "0xa869", chainName: "Avalanche Fuji C-Chain", nativeCurrency: { name: "AVAX", symbol: "AVAX", decimals: 18 },
-  rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
+  rpcUrls: ["https://avalanche-fuji-c-chain-rpc.publicnode.com", "https://api.avax-test.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://testnet.snowtrace.io"] };
 // Example rate for showing rupee amounts. Fuji AVAX is free test money; update this to the live mainnet rate before a demo.
 const AVAX_PKR = Number((window.TAL_CONFIG || {}).AVAX_PKR) || 5000;
 const pkr = (avax) => `<span class="pkr">≈ Rs ${Math.round(avax * AVAX_PKR).toLocaleString("en-PK")}</span>`;
