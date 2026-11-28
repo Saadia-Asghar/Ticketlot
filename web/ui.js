@@ -103,7 +103,7 @@ const _rE5 = renderEditor; renderEditor = function () { _rE5(); tidyEditor(); };
 // ---------- 6. Shorter copy on busy pages ----------
 const shorten = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
 shorten("#t-create .lead", "One sentence is enough. Tiki fills in the rest.");
-shorten("#t-explore .lead", "Pick an event. Everyone who enters gets the same chance.");
+shorten("#t-explore .lead", "Buy a ticket, or enter a draw. Every ticket is an NFT you own.");
 shorten("#t-tickets .lead", "Scan once to enter. Resale is capped. Returns go to the waitlist.");
 document.querySelectorAll("#t-attend .scam li:nth-child(n+4)").forEach((li) => li.remove());
 

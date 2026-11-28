@@ -660,3 +660,13 @@ details.email-opt[open]{padding-bottom:var(--s3)}
 .modecards div:nth-child(1){background:var(--sky)}.modecards div:nth-child(2){background:var(--lime)}
 ul.ticks li{font-weight:700}
 .pitch-two .card>button.ghost{align-self:flex-start;margin-top:auto}
+/* ===== fuji.js: two clear tools ===== */
+.fj-wallet{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;margin-top:var(--s3)}
+.fj-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--s4);margin:var(--s4) 0}
+.fj-card{display:flex;flex-direction:column;gap:6px}.fj-card h3{margin:4px 0 0}
+.fj-tag{align-self:flex-start;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.fj-tag.tk{background:#8fe3b0;color:#1f1a33}.fj-tag.dr{background:#f5a9d6;color:#1f1a33}
+.fj-row{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}.fj-row>div{flex:1;min-width:120px}
+.fj-steps{list-style:none;padding:0;margin:var(--s3) 0;display:flex;flex-direction:column;gap:8px}.fj-steps button{width:100%;text-align:left}
+.fj-out p{margin:6px 0}.fj-out .ok{color:var(--ok);font-weight:700}.fj-out .bad{color:#c0392b;font-weight:700}
+.fj-adv{margin:var(--s3) 0}.fj-log{font-size:13px;color:var(--mut)}

@@ -210,7 +210,7 @@ renderExplore = function () {
     <details class="taste" ${window._tasteOpen ? "open" : ""}><summary>More filters: organizer, interests, city</summary><div class="row"><span class="flabel">Interests</span>${INTERESTS.map((t) => `<button class="chip ${myInterests().includes(t) ? "on" : ""}" data-int="${t}">${t}</button>`).join("")}</div>
       <div class="row"><span class="flabel">City</span><select id="cityPick">${CITIES.map((c) => `<option ${c === cityFilter ? "selected" : ""}>${c}</option>`).join("")}</select></div></details>
     ${mine.length ? `<div class="featured"><h3>Picked for you</h3><div class="frow">${mine.map(mini).join("")}</div></div>` : myInterests().length ? "" : ""}
-    <h3 class="featured evhead">All draws${cityFilter !== "Anywhere" ? " in " + esc2(cityFilter) + " and online" : ""}</h3>`);
+    <h3 class="featured evhead">All events${cityFilter !== "Anywhere" ? " in " + esc2(cityFilter) + " and online" : ""}</h3>`);
   { const os = document.querySelector(".orgstrip"), dt = document.querySelector("details.taste"); if (os && dt) { dt.querySelector("summary").after(os); if (orgFilter) dt.open = true; } }
   document.querySelectorAll("[data-int]").forEach((b) => (b.onclick = () => { const s = new Set(myInterests()); s.has(b.dataset.int) ? s.delete(b.dataset.int) : s.add(b.dataset.int); setTaste([...s]); renderExplore(); }));
   document.getElementById("cityPick").onchange = (e) => { cityFilter = e.target.value; setTaste(null, cityFilter); renderExplore(); };

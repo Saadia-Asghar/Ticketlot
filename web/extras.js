@@ -77,8 +77,8 @@ function obRender() {
   if (OB.step === 0) {
     body.innerHTML = `<h2>Hi, I'm Tiki! What brings you here?</h2><p class="muted">I'll set the app up for you. You can change this any time.</p>
       <div class="orole">
-        <button data-r="attendee"><b>I want tickets</b><span>Enter fair draws for events, workshops and drops</span></button>
-        <button data-r="organizer"><b>I organize events</b><span>Create draws, stop bots, run the gate, get paid</span></button>
+        <button data-r="attendee"><b>I want tickets</b><span>Buy NFT tickets or enter draws</span></button>
+        <button data-r="organizer"><b>I organize events</b><span>Sell tickets, run draws, or both</span></button>
         <button data-r="volunteer"><b>I help at the gate</b><span>Check tickets in with a clear yes or no</span></button>
       </div><div class="row"><button class="ghost" id="obSkip">Just look around</button></div>`;
     body.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { OB.role = b.dataset.r; OB.step = 1; obRender(); }));
@@ -237,8 +237,8 @@ if (!onboarded) setTimeout(openOnboarding, 500); else tikiForPage(curTab);
 
 // ================= HOW TICKETS ARE GIVEN OUT · REFUNDS · TRANSFERS =================
 const SALE_MODES = {
-  draw:   { label: "Fair draw", tip: "Everyone enters during the window, then a verifiable random draw picks winners. Best when demand is higher than seats." },
-  direct: { label: "Entrance tickets (first come, bot-checked)", tip: "People get a ticket straight away until it sells out. Bots are still flagged and blocked. Best for normal events." },
+  draw:   { label: "Draw: winners picked fairly (giveaways, sold-out events)", tip: "Everyone enters during the window, then a verifiable random draw picks winners. Best when demand is higher than seats." },
+  direct: { label: "Sell tickets: first come, first served", tip: "People get a ticket straight away until it sells out. Bots are still flagged and blocked. Best for normal events." },
   rsvp:   { label: "Free RSVP (first come)", tip: "Free sign-up with a hard cap and a waitlist. Winners confirm, no-shows go to the waitlist." },
 };
 const REFUND_POLICIES = { full: "Full refund when a ticket is returned", partial: "90% refund (10% kept by organizer)", none: "No refunds, resale only (up to the cap)" };
